@@ -191,6 +191,34 @@ async function thFleetData() {
   const registry = rr.slice(1).map((r,i)=>({...r,__row:i+2})).filter(r => r[1] && r[2]).map(r => ({registryRow:r.__row,category:r[0],year:r[1],make:r[2],model:r[3],vin:r[4],tag:r[5],status:r[6]}));
   return {asOf:mr[0]?.[1] || '',activeFleet,inactiveFleet,vehicles,profiles,registry};
 }
+const thGarageAssetTitle = item => [item.year, item.make, item.model].filter(Boolean).join(' ') || item.name;
+function thGarageInventory(data) {
+  const clean = value => String(value ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const items = [];
+  const identity = item => clean(thGarageAssetTitle(item)).replace(/harleydavidson/, 'harley');
+  const matches = (left, right) => {
+    if (left.vin && right.vin) return clean(left.vin) === clean(right.vin);
+    if (identity(left) === identity(right)) return true;
+    const names = [left, right].map(item => clean(item.make + ' ' + item.model));
+    if (names.every(name => /^(westbrook|stirling)/.test(name))) return true;
+    if (names.every(name => /^ram3500/.test(name))) return true;
+    const a = clean(left.model);
+    const b = clean(right.model);
+    const make = clean(left.make);
+    return make === clean(right.make) && String(left.year) === String(right.year)
+      && a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a));
+  };
+  for (const item of [...data.profiles].reverse().concat(data.registry, data.activeFleet, data.inactiveFleet)) {
+    if (!thGarageAssetTitle(item)) continue;
+    const previous = items.find(existing => matches(existing, item));
+    if (previous) {
+      for (const field of ['category', 'vin', 'tag', 'status']) previous[field] ||= item[field];
+    } else items.push({...item});
+  }
+  return items.filter(item => clean(item.status) !== 'deleted');
+}
+
+
 async function thFleetServiceData() {
   const [sr, sch] = await Promise.all([
     thValues("'Portal Service History'!A1:G5000"),

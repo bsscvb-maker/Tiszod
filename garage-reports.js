@@ -25,7 +25,7 @@
   let expiredTimer;
 
   const clean = value => String(value ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  const title = item => [item.year, item.make, item.model].filter(Boolean).join(' ') || item.name;
+  const title = item => thGarageAssetTitle(item);
   const dateKey = value => {
     const text = String(value ?? '').trim();
     if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
@@ -55,30 +55,7 @@
     return 'Vehicles';
   }
 
-  function inventory(data) {
-    const items = [];
-    const identity = item => clean(title(item)).replace(/harleydavidson/, 'harley');
-    const matches = (left, right) => {
-      if (left.vin && right.vin) return clean(left.vin) === clean(right.vin);
-      if (identity(left) === identity(right)) return true;
-      const names = [left, right].map(item => clean(item.make + ' ' + item.model));
-      if (names.every(name => /^(westbrook|stirling)/.test(name))) return true;
-      if (names.every(name => /^ram3500/.test(name))) return true;
-      const a = clean(left.model);
-      const b = clean(right.model);
-      const make = clean(left.make);
-      return make === clean(right.make) && String(left.year) === String(right.year)
-        && a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a));
-    };
-    for (const item of [...data.profiles].reverse().concat(data.registry, data.activeFleet, data.inactiveFleet)) {
-      if (!title(item)) continue;
-      const previous = items.find(existing => matches(existing, item));
-      if (previous) {
-        for (const field of ['category', 'vin', 'tag', 'status']) previous[field] ||= item[field];
-      } else items.push({...item});
-    }
-    return items.filter(item => clean(item.status) !== 'deleted');
-  }
+  const inventory = data => thGarageInventory(data);
 
   const serviceKeys={'keystone':'331','ram3500':'3500','toyota4runner':'4Runner','chrysleraspen':'Aspen','hondacivic':'Civic','fordmustang':'Mustang','fordf150':'F150','harleydavidsonultra':'FLHTCUI','harleydavidsonroad':'FLTRK','makdaddy':'Legend','stirling':'Stirling','westbrook':'Stirling','trek':'trek','colemanb200':'B200','volpam':'SP03','coolster':'3050C','xpro':'Xpro'};
   function serviceAssetKey(a){const name=clean(a.make+' '+a.model),legacy=Object.entries(serviceKeys).find(([prefix])=>name.startsWith(prefix))?.[1];return legacy||(a.reportId&&String(a.reportId).startsWith('PDF-')?'report-'+String(a.reportId).slice(4):'')||(a.profileRow?'profile-'+a.profileRow:'item-'+clean(a.year+' '+a.make+' '+a.model))}

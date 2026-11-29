@@ -98,19 +98,26 @@ FIN_CATEGORY_OPTIONS['Travel'].push('Camping');
 FIN_CATEGORY_OPTIONS['Other'].push('Needs review');
 function finPopulateCategoryPicker(){const choices=[...new Set([...Object.keys(FIN_CATEGORY_OPTIONS),...finRows.map(x=>String(x.r[4]||'').trim()).filter(Boolean)])].sort();$('category-picker').innerHTML='<option value="">Choose category</option>'+choices.map(v=>'<option value="'+fe(v)+'">'+fe(v)+'</option>').join('');$('payee-options').innerHTML=[...new Set(finRows.map(x=>finPayee(x.r[3])).filter(Boolean))].sort().map(v=>'<option value="'+fe(v)+'"></option>').join('');}
 const FIN_PINNED_VEHICLES=[
- '2020 Toyota 4Runner',
- '2019 Ram 3500',
- '2004 Ford Mustang',
- '2023 Harley Davidson Road Glide - FLTRK',
+ /^2020 Toyota 4Runner\b/i,
+ /^2019 Ram (?:Ram )?3500\b/i,
+ /^2004 Ford Mustang\b/i,
+ /^2023 Harley[ -]Davidson Road Glide\b/i,
 ];
+function finGarageVehicleNames(fleet){
+ const names=new Set(thGarageInventory(fleet)
+  .filter(asset=>/^(active|managed)$/i.test(String(asset.status||'').trim()))
+  .map(thGarageAssetTitle));
+ const priority=name=>{
+  const index=FIN_PINNED_VEHICLES.findIndex(pattern=>pattern.test(name));
+  return index===-1?FIN_PINNED_VEHICLES.length:index;
+ };
+ return [...names].sort((a,b)=>priority(a)-priority(b)||a.localeCompare(b));
+}
 function finVehicleOptions(){
  const current=$('transaction-form').elements.activity.value;
- const all=new Set([...finVehicleNames,...finRows.map(x=>String(x.r[6]||'').trim()).filter(Boolean)]);
- const remaining=[...all].filter(v=>!FIN_PINNED_VEHICLES.includes(v)).sort((a,b)=>a.localeCompare(b));
- const ordered=[...FIN_PINNED_VEHICLES,...remaining];
- $('activity-options').innerHTML=ordered.map(v=>'<option value="'+fe(v)+'"></option>').join('');
- $('vehicle-picker').innerHTML='<option value="">Choose a vehicle</option>'+ordered.map(v=>'<option value="'+fe(v)+'">'+fe(v)+'</option>').join('');
- $('vehicle-picker').value=current;
+ $('activity-options').innerHTML=finVehicleNames.map(v=>'<option value="'+fe(v)+'"></option>').join('');
+ $('vehicle-picker').innerHTML='<option value="">Choose a vehicle</option>'+finVehicleNames.map(v=>'<option value="'+fe(v)+'">'+fe(v)+'</option>').join('');
+ $('vehicle-picker').value=finVehicleNames.includes(current)?current:'';
 }
 function finCategoryOptions(){const form=$('transaction-form'),category=form.elements.category.value.trim(),preset=category?(FIN_CATEGORY_OPTIONS[category]||[]):Object.values(FIN_CATEGORY_OPTIONS).flat(),saved=finRows.filter(x=>!category||String(x.r[4]).trim().toLowerCase()===category.toLowerCase()).map(x=>String(x.r[5]||'').trim()).filter(Boolean),suggestions=[...new Set([...preset,...saved])].sort();$('subcategories').innerHTML=suggestions.map(v=>'<option value="'+fe(v)+'"></option>').join('');$('subcategory-picker').innerHTML='<option value="">Choose subcategory</option>'+suggestions.map(v=>'<option value="'+fe(v)+'">'+fe(v)+'</option>').join('');$('category-picker').value=category;$('subcategory-picker').value=form.elements.subcategory.value.trim()}
 const FIN_FILTER_KEY=FIN_SAVINGS?'tiszod-savings-filters':'tiszod-finance-2026-filters';let finFilters={};
@@ -148,7 +155,10 @@ async function finInit(){
  await finLoad({values:(ledger.values||[]).slice(1)});
  const connection=$('th-connection');if(connection){connection.textContent='Private workbook connected';connection.classList.add('connected');}
  // Vehicle suggestions are only needed by the editor; do not delay the dashboard.
- thValues("'Portal Asset Profiles'!B2:I135").then(assets=>{finVehicleNames=[...new Set(assets.filter(r=>r[0]&&String(r[7]||'').toLowerCase()!=='deleted').map(r=>String(r[0]).replace(/\s*-\s*\d+\s*PSI\s*$/i,'').trim()))];if($('editor').open)finVehicleOptions();}).catch(err=>console.warn('Vehicle choices could not load',err));
+ thFleetData().then(fleet=>{
+  finVehicleNames=finGarageVehicleNames(fleet);
+  if($('editor').open)finVehicleOptions();
+ }).catch(err=>console.warn('Vehicle choices could not load',err));
 }
 async function finLoad(data){if(!data)data=await finRequest(finRange('A2:O')+'?valueRenderOption=UNFORMATTED_VALUE');finRows=(data.values||[]).map((r,i)=>({r:r.concat(Array(13).fill('')).slice(0,13),sheetRow:i+2})).filter(x=>x.r[0]&&!['void','voided','deleted'].includes(String(x.r[9]).trim().toLowerCase()));const defaultUpdates=finRows.flatMap(x=>finMissingDefaults(x).map(([col,value])=>({item:x,col,value})));if(defaultUpdates.length){await finRequest('/values:batchUpdate','POST',{valueInputOption:'RAW',data:defaultUpdates.map(x=>({range:"'"+FIN_SHEET+"'!"+String.fromCharCode(65+x.col)+x.item.sheetRow,values:[[x.value]]}))});defaultUpdates.forEach(x=>{x.item.r[x.col]=x.value})}$('categories').innerHTML=[...new Set([...Object.keys(FIN_CATEGORY_OPTIONS),...finRows.map(x=>String(x.r[4]||'').trim()).filter(Boolean)])].sort().map(v=>'<option value="'+fe(v)+'"></option>').join('');finPopulateCategoryPicker();finCategoryOptions();finRender();finPromptForClassification();}
 // Cash receipts stay in the transaction register but are outside bank reconciliation.
