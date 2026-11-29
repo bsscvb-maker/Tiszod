@@ -97,21 +97,71 @@ FIN_CATEGORY_OPTIONS['Dining'].push('Bar & drinks');
 FIN_CATEGORY_OPTIONS['Travel'].push('Camping');
 FIN_CATEGORY_OPTIONS['Other'].push('Needs review');
 function finPopulateCategoryPicker(){const choices=[...new Set([...Object.keys(FIN_CATEGORY_OPTIONS),...finRows.map(x=>String(x.r[4]||'').trim()).filter(Boolean)])].sort();$('category-picker').innerHTML='<option value="">Choose category</option>'+choices.map(v=>'<option value="'+fe(v)+'">'+fe(v)+'</option>').join('');$('payee-options').innerHTML=[...new Set(finRows.map(x=>finPayee(x.r[3])).filter(Boolean))].sort().map(v=>'<option value="'+fe(v)+'"></option>').join('');}
-const FIN_PINNED_VEHICLES=[
- /^2020 Toyota 4Runner\b/i,
- /^2019 Ram (?:Ram )?3500\b/i,
- /^2004 Ford Mustang\b/i,
- /^2023 Harley[ -]Davidson Road Glide\b/i,
+const FIN_VEHICLE_FUEL_KEYS=[
+ [/^2020 Toyota 4Runner\b/i,'4Runner'],
+ [/^2019 Ram (?:Ram )?3500\b/i,'3500'],
+ [/^2004 Ford Mustang\b/i,'Mustang'],
+ [/^2023 Harley[ -]Davidson .*?(?:Road Glide|FLTRK)\b/i,'FLTRK'],
+ [/^2000 Harley[ -]Davidson .*?(?:Ultra Classic|FLHTCUI|Electra Glide)\b/i,'FLHTCUI'],
+ [/^1977 Ford (?:F[ -]?150|F[ -]?100|F[ -]?Series)\b/i,'F150'],
 ];
-function finGarageVehicleNames(fleet){
- const names=new Set(thGarageInventory(fleet)
+const finVehicleIdentity=name=>String(name??'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function finGarageVehicles(fleet){
+ return thGarageInventory(fleet)
   .filter(asset=>/^(active|managed)$/i.test(String(asset.status||'').trim()))
-  .map(thGarageAssetTitle));
- const priority=name=>{
-  const index=FIN_PINNED_VEHICLES.findIndex(pattern=>pattern.test(name));
-  return index===-1?FIN_PINNED_VEHICLES.length:index;
+  .map(asset=>{
+   const name=thGarageAssetTitle(asset);
+   const index=FIN_VEHICLE_FUEL_KEYS.findIndex(([pattern])=>pattern.test(name));
+   const key=FIN_VEHICLE_FUEL_KEYS[index]?.[1]||(String(asset.reportId||'').startsWith('PDF-')
+    ?'report-'+String(asset.reportId).slice(4):asset.profileRow?'profile-'+asset.profileRow:'item-'+finVehicleIdentity(name));
+   return {name,key,priority:index===-1?FIN_VEHICLE_FUEL_KEYS.length:index};
+  });
+}
+function finRankVehicles(vehicles,histories,today){
+ const readings=histories.map(entries=>entries
+  .filter(entry=>!entry.deleted&&/^\d{4}-\d{2}-\d{2}$/.test(entry.date)&&entry.date<=today)
+  .sort((a,b)=>a.date.localeCompare(b.date)||(a.odo??0)-(b.odo??0)));
+ const years=[...new Set(readings.flat().map(entry=>entry.date.slice(0,4)))].sort().reverse().slice(0,2);
+ const annualMileage=(entries,year)=>{
+  const inYear=entries.filter(entry=>entry.date.startsWith(year));
+  if(!inYear.length)return -1;
+  const isReading=entry=>Number.isFinite(entry.odo)&&entry.odo>0;
+  const odometers=inYear.filter(isReading);
+  if(!odometers.length)return 0;
+  const baseline=entries.findLast(entry=>entry.date.slice(0,4)<year&&isReading(entry))||odometers[0];
+  return Math.max(0,odometers.at(-1).odo-baseline.odo);
  };
- return [...names].sort((a,b)=>priority(a)-priority(b)||a.localeCompare(b));
+ return vehicles.map((vehicle,i)=>({...vehicle,miles:years.map(year=>annualMileage(readings[i],year))}))
+  .sort((a,b)=>(b.miles[0]??0)-(a.miles[0]??0)||(b.miles[1]??0)-(a.miles[1]??0)
+   ||a.priority-b.priority||a.name.localeCompare(b.name))
+  .map(vehicle=>vehicle.name);
+}
+let finFleetPromise,finVehicleRefresh;
+async function finRefreshVehicles(){
+ if(finVehicleRefresh)return finVehicleRefresh;
+ finVehicleRefresh=(async()=>{
+  try{
+   const vehicles=await finFleetPromise;
+   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York'}).format(new Date());
+   const [{entries},transactions]=await Promise.all([
+    TisFuelStore.read(),
+    FIN_SAVINGS?TisFuelStore.transactions():finRows,
+   ]);
+   const fuelPurchases=transactions.map(item=>item.r).filter(row=>
+    Number(row[8])>0&&/^(gas|gasoline|fuel|diesel)$/i.test(String(row[5]).trim())
+    &&!/Fuel ID:/.test(String(row[10]||''))&&!/^(void|voided|deleted)$/i.test(String(row[9]).trim()));
+   const histories=await Promise.all(vehicles.map(async vehicle=>{
+    const alias=FIN_VEHICLE_FUEL_KEYS.find(([,key])=>key===vehicle.key)?.[0];
+    const matchesName=name=>finVehicleIdentity(name)===finVehicleIdentity(vehicle.name)||!!alias?.test(name);
+    const matching=entries.filter(entry=>matchesName(entry.name)||(vehicle.key!=='F150'&&entry.vehicle===vehicle.key));
+    const history=await TisFuelStore.history(vehicle,matching.map(entry=>({...entry,vehicle:vehicle.key})));
+    return [...history,...fuelPurchases.filter(row=>matchesName(row[6])).map(row=>({date:row[1]}))];
+   }));
+   finVehicleNames=finRankVehicles(vehicles,histories,today);
+   if($('editor').open)finVehicleOptions();
+  }catch(error){console.warn('Vehicle mileage could not load',error);}
+ })().finally(()=>{finVehicleRefresh=null;});
+ return finVehicleRefresh;
 }
 function finVehicleOptions(){
  const current=$('transaction-form').elements.activity.value;
@@ -155,10 +205,16 @@ async function finInit(){
  await finLoad({values:(ledger.values||[]).slice(1)});
  const connection=$('th-connection');if(connection){connection.textContent='Private workbook connected';connection.classList.add('connected');}
  // Vehicle suggestions are only needed by the editor; do not delay the dashboard.
- thFleetData().then(fleet=>{
-  finVehicleNames=finGarageVehicleNames(fleet);
+ finFleetPromise=thFleetData().then(fleet=>{
+  const vehicles=finGarageVehicles(fleet);
+  finVehicleNames=finRankVehicles(vehicles,vehicles.map(()=>[]),'');
   if($('editor').open)finVehicleOptions();
- }).catch(err=>console.warn('Vehicle choices could not load',err));
+  return vehicles;
+ }).catch(error=>{
+  console.warn('Vehicle choices could not load',error);
+  return [];
+ });
+ finRefreshVehicles();
 }
 async function finLoad(data){if(!data)data=await finRequest(finRange('A2:O')+'?valueRenderOption=UNFORMATTED_VALUE');finRows=(data.values||[]).map((r,i)=>({r:r.concat(Array(13).fill('')).slice(0,13),sheetRow:i+2})).filter(x=>x.r[0]&&!['void','voided','deleted'].includes(String(x.r[9]).trim().toLowerCase()));const defaultUpdates=finRows.flatMap(x=>finMissingDefaults(x).map(([col,value])=>({item:x,col,value})));if(defaultUpdates.length){await finRequest('/values:batchUpdate','POST',{valueInputOption:'RAW',data:defaultUpdates.map(x=>({range:"'"+FIN_SHEET+"'!"+String.fromCharCode(65+x.col)+x.item.sheetRow,values:[[x.value]]}))});defaultUpdates.forEach(x=>{x.item.r[x.col]=x.value})}$('categories').innerHTML=[...new Set([...Object.keys(FIN_CATEGORY_OPTIONS),...finRows.map(x=>String(x.r[4]||'').trim()).filter(Boolean)])].sort().map(v=>'<option value="'+fe(v)+'"></option>').join('');finPopulateCategoryPicker();finCategoryOptions();finRender();finPromptForClassification();}
 // Cash receipts stay in the transaction register but are outside bank reconciliation.
@@ -261,7 +317,7 @@ function finRender(){const tabs=$('finance-tabs');const refresh=tabs.querySelect
  else{content+=finCards(rows);if(!finRows.length)content+='<div class="empty-finance"><h3>Starting fresh at $0.00</h3><p>Add your first personal transaction.</p><button type="button" id="first-add">Add first transaction</button></div>';else if(!rows.length)content+='<p class="empty-finance">No records in this section yet.</p>';else content+=grouping!==undefined?finGroup(rows,grouping):finTable(rows)}
  $('finance-content').innerHTML=content+'</section>';const search=$('finance-search');search?.addEventListener('input',e=>{finFilter=e.target.value;const at=e.target.selectionStart;finRender();$('finance-search').focus();$('finance-search').setSelectionRange(at,at)});$('first-add')?.addEventListener('click',()=>finOpen());}
 function finEditorStatus(message,error=false){const el=$('editor-status');el.textContent=message;el.classList.toggle('error',error)}
-function finOpen(sheetRow){finEditorStatus('');finEdit=sheetRow||-1;finAutoFields={};const form=$('transaction-form');form.reset();form.elements.account.value=finAccountName();const item=finRows.find(x=>x.sheetRow===sheetRow);const fields=['date','account','payee','category','subcategory','activity'];if(item){fields.forEach((f,i)=>form.elements[f].value=item.r[i+1]??'');form.elements.payee.value=finPayee(item.r[3]);form.elements.amount.value=num(item.r[8])?-num(item.r[8]):num(item.r[7]);form.elements.type.value=finType(item.r);form.elements.cleared.value=item.r[9]||'Pending';form.elements.notes.value=item.r[10]||'';form.elements.method.value=item.r[11]||finInferMethod(item.r[3])||''}else{form.elements.date.value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);form.elements.cleared.value='Pending'}finCategoryOptions();finVehicleOptions();$('editor-title').textContent=item?'Edit transaction':'Add transaction';$('editor').showModal()}
+function finOpen(sheetRow){finEditorStatus('');finEdit=sheetRow||-1;finAutoFields={};const form=$('transaction-form');form.reset();form.elements.account.value=finAccountName();const item=finRows.find(x=>x.sheetRow===sheetRow);const fields=['date','account','payee','category','subcategory','activity'];if(item){fields.forEach((f,i)=>form.elements[f].value=item.r[i+1]??'');form.elements.payee.value=finPayee(item.r[3]);form.elements.amount.value=num(item.r[8])?-num(item.r[8]):num(item.r[7]);form.elements.type.value=finType(item.r);form.elements.cleared.value=item.r[9]||'Pending';form.elements.notes.value=item.r[10]||'';form.elements.method.value=item.r[11]||finInferMethod(item.r[3])||''}else{form.elements.date.value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);form.elements.cleared.value='Pending'}finCategoryOptions();finVehicleOptions();$('editor-title').textContent=item?'Edit transaction':'Add transaction';$('editor').showModal();finRefreshVehicles()}
 function finAdminRender(){ $('finance-order').innerHTML=finTabOrder.map((id,i)=>'<li><span>'+fe(FIN_TABS.find(x=>x[0]===id)[1])+'</span><div class="finance-order-actions"><label class="tab-visibility"><input type="checkbox" data-visible="'+id+'" '+(finHiddenTabs.has(id)?'':'checked')+'> Show</label><button type="button" data-move="'+id+':up" '+(i===0?'disabled':'')+' aria-label="Move '+fe(id)+' up">↑</button><button type="button" data-move="'+id+':down" '+(i===finTabOrder.length-1?'disabled':'')+' aria-label="Move '+fe(id)+' down">↓</button></div></li>').join('') }
 $('finance-admin').addEventListener('click',()=>{finAdminRender();$('finance-admin-dialog').showModal()});
 $('finance-admin-close').addEventListener('click',()=>{finTabOrder=[...finSavedOrder];finHiddenTabs=new Set(finSavedHidden);$('finance-admin-dialog').close()});
