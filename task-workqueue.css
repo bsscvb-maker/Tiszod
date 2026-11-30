@@ -131,10 +131,13 @@ button.work-destination{padding:0;border:0;background:transparent;text-align:lef
 #workDashboard .work-review[data-state="declined"] { background:#f9d7dc; color:#852338; }
 #workDashboard .work-company[data-unset="true"] { background:#deeeff; color:#245077; }
 
-/* Keep the existing table; contain controls inside their allotted columns. */
+/* Preserve the table and reserve enough room for Safari's native date field. */
 #workDashboard .work-row > *,#workDashboard .work-column-head > *{min-width:0}
 #workDashboard .work-row-field{box-sizing:border-box;max-width:100%;margin:0}
-#workDashboard .work-due{padding-inline:6px}
+#workDashboard input.work-due{width:100%;min-width:0;-webkit-appearance:none;appearance:none;display:block;padding:5px 8px}
+#workDashboard input.work-due::-webkit-date-and-time-value{min-width:0;text-align:center}
+#workDashboard input.work-due::-webkit-datetime-edit{min-width:0;padding:0}
 @media(min-width:981px){
- .work-row,.work-column-head{grid-template-columns:90px 65px minmax(130px,1fr) minmax(105px,12%) minmax(105px,13%) 124px 80px 108px 36px;column-gap:12px}
+ #workResults{overflow-x:auto;-webkit-overflow-scrolling:touch}
+ .work-row,.work-column-head{min-width:1100px;grid-template-columns:90px 65px minmax(150px,1fr) minmax(105px,12%) minmax(105px,13%) 148px 88px 108px 36px;column-gap:16px}
 }
