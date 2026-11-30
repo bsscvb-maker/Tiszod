@@ -66,21 +66,3 @@ body[data-th-page]:not([data-th-page="garage"]) :is(button,.th-nav-link){touch-a
 body[data-th-page]:not([data-th-page="garage"]) :is(.th-module-card,.portal-section-cards .tile):active{transform:scale(.985)}
 }
 @media(prefers-reduced-motion:reduce){body[data-th-page]:not([data-th-page="garage"]) :is(.th-module-card,.portal-section-cards .tile,.info-card,.finance-panel,.medical-panel){transition:none}}
-
-/* Allow the navigation header to grow without covering page content. */
-body[data-th-page] .th-app-topbar{position:relative;flex-wrap:wrap;height:auto;min-width:0;padding:14px 24px;gap:12px;border-bottom-width:2px}
-body[data-th-page] .th-app-topbar .th-module-search{min-width:180px;flex:1 1 220px}
-body[data-th-page] .th-app-topbar .th-account{margin-left:auto;min-width:0}
-body[data-th-page] .th-app-topbar .th-connection{font-size:12px;max-width:100%}
-body[data-th-page] .th-sidebar{border-right-width:1px}
-@media(min-width:701px) and (max-width:1400px){
- body[data-th-page] .th-app{grid-template-columns:216px minmax(0,1fr)}
- body[data-th-page] .th-sidebar{padding:20px 12px}
- body[data-th-page] .th-brand{gap:9px;padding-inline:4px}
- body[data-th-page] .th-sidebar .th-nav-link{min-height:44px;padding:10px;font-size:14px}
- body[data-th-page] .th-app-main > main.portal-section{padding:24px}
- body[data-th-page] .th-app-topbar .th-account-mark{display:none}
- body[data-th-page] .th-app-topbar .th-module-search{order:4;flex-basis:100%;max-width:none}
-}
-body[data-th-page="plan-tracker"] .portal-section-hero{padding:24px 28px;margin-bottom:20px}
-body[data-th-page="plan-tracker"] .portal-section-hero h1{font-size:clamp(28px,3vw,36px);line-height:1.2}
