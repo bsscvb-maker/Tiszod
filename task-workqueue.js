@@ -611,7 +611,14 @@
       }
     };
     done.append(checkbox);
-    row.append(added, clock, task, company, group, due, priority, review, done);
+    const labeledField = (control, label) => {
+      const field = make('label', '', 'work-field');
+      field.append(make('span', label, 'work-field-label'), control);
+      return field;
+    };
+    row.append(added, clock, task, labeledField(company, 'Organization / Context'),
+      labeledField(group, 'Category'), labeledField(due, 'Due date'),
+      labeledField(priority, 'Priority'), labeledField(review, 'Review'), done);
     return row;
   }
 
