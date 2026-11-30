@@ -4,8 +4,12 @@
 <link rel="stylesheet" href="portal-dark.css?v=8"><link rel="stylesheet" href="finance.css?v=21"><link rel="stylesheet" href="auth.css?v=6"><link rel="stylesheet" href="finance-workspace.css?v=6"><link rel="stylesheet" href="portal-layout.css?v=20261028"><script src="saved-state.js?v=1"></script><script src="card-titles.js?v=20261106" defer></script><link rel="stylesheet" href="portal-section.css?v=20261107-aligned"><style>.finance-tabs .checking-budget-actions{display:inline-flex;flex-wrap:wrap;gap:inherit;max-width:100%}
 body[data-th-page] main.portal-section .finance-head { flex-wrap: wrap; }
 .checking-reference { display: grid; gap: .35rem; padding: .75rem 1rem; border: 1px solid var(--section-line); border-radius: 10px; font-size: .875rem; }
-.checking-reference b { font-variant-numeric: tabular-nums; }
-.checking-reference a { color: inherit; text-underline-offset: .2em; }
+.checking-reference[hidden], .checking-reference form[hidden], .checking-reference small:empty { display: none; }
+.checking-reference dl { display: grid; grid-template-columns: auto 1fr; gap: .35rem .8rem; margin: 0; }
+.checking-reference dt { color: #d2dceb; }
+.checking-reference dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 700; }
+.checking-reference button { margin-inline-start: .35rem; color: inherit; background: transparent; border: 1px solid #7188a5; border-radius: 4px; cursor: pointer; }
+.checking-reference input { max-width: 11em; }
 </style></head><body data-finance-navigation="finance.html?view=banking" data-th-page="finance">
 
 <div id="th-auth" role="dialog" aria-labelledby="th-auth-title"><div class="th-auth-card"><div class="th-auth-brand"><img class="th-auth-logo" src="tiszod-crest.svg" alt=""><span class="th-auth-name" id="th-auth-title">TisZod</span></div><button type="button" id="th-sign-in"><svg class="th-google-icon" aria-hidden="true" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.77 7.18l7.73 6C44.41 38.03 46.98 31.87 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.2A23.9 23.9 0 0 0 0 24c0 3.87.93 7.51 2.56 10.78z"/><path fill="#34A853" d="M24 48c6.48 0 11.92-2.13 15.89-5.8l-7.73-6C30.01 37.65 27.25 38.5 24 38.5c-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Sign in with Google</span></button><p id="th-auth-message" role="status" aria-live="polite"></p></div></div>
@@ -14,12 +18,128 @@ body[data-th-page] main.portal-section .finance-head { flex-wrap: wrap; }
 <div class="th-app"><aside class="th-sidebar"><a class="th-brand" href="./"><span class="th-brand-mark" style="background:transparent;overflow:hidden"><img src="tiszod-crest.svg" alt="" style="width:100%;height:100%;object-fit:contain"></span><span>TisZod<small>Personal workspace</small></span></a><nav aria-label="TisZod pages"><div class="th-nav-label">Main</div><a class="th-nav-link" href="./"><span class="th-nav-icon">⌂</span>Home</a><div class="th-nav-label">Workspaces</div><a class="th-nav-link active" aria-current="page" href="finance.html"><span class="th-nav-icon" style="overflow:hidden"><img src="finance-mark.svg?v=1" alt="" style="display:block;width:100%;height:100%;object-fit:contain;border-radius:4px"></span>Finance</a><a class="th-nav-link" href="freebirds.html"><span class="th-nav-icon" style="overflow:hidden"><img src="freebirds-logo.svg" alt="" style="display:block;width:100%;height:100%;object-fit:contain;border-radius:4px;object-fit:cover;object-position:50% 72%"></span>Freebirds</a><a class="th-nav-link" href="vehicles.html"><span class="th-nav-icon ram-nav-icon" style="overflow:hidden;position:relative"><img src="ram-nav.webp" alt="" style="position:absolute;display:block;width:128px;height:72px;max-width:none;left:-7px;top:-20px"></span>Vehicles</a><a class="th-nav-link" href="equipment.html"><span class="th-nav-icon" style="overflow:hidden"><img src="husqvarna-mark.svg" alt="" style="display:block;width:100%;height:100%;object-fit:contain;border-radius:4px;background:#fff"></span>Equipment</a><a class="th-nav-link" href="watercraft.html"><span class="th-nav-icon" style="overflow:hidden"><img src="yamaha-mark.svg" alt="" style="display:block;width:100%;height:100%;object-fit:contain;border-radius:4px;background:#fff"></span>Watercraft</a><a class="th-nav-link" href="pets.html"><span class="th-nav-icon" style="overflow:hidden"><img src="pets-mark.svg" alt="" style="display:block;width:100%;height:100%;object-fit:contain;border-radius:4px"></span>Pets</a><div class="th-nav-label">System</div><a class="th-nav-link" href="admin.html"><span class="th-nav-icon">⚙</span>Administration</a></nav><div class="th-sidebar-foot">© 2026 TisZod<br>Private personal workspace</div></aside>
 <div class="th-app-main"><header class="th-app-topbar"><div><strong>Finance</strong><small>Personal finance</small></div><span class="th-connection" id="th-connection">Connecting…</span></header>
 <main class="th-page-content portal-section"><div class="finance-wrap"><div class="finance-head portal-section-hero"><div><div class="portal-section-kicker">TISZOD / FINANCIAL RECORDS</div><h1>Finance</h1><p>Your personal financial records</p></div>
-  <aside class="checking-reference" aria-label="Checking account quick reference">
+  <aside id="checking-reference" class="checking-reference" aria-label="Checking account quick reference" hidden>
     <strong>Capital One 360 Checking</strong>
-    <span>Routing number <b>031176110</b></span>
-    <a href="https://www.capitalone.com/help-center/checking-savings/routing-account-numbers/" target="_blank" rel="noopener noreferrer">View account number at Capital One ↗</a>
+    <dl>
+      <dt>Routing number</dt><dd>031176110</dd>
+      <dt>Account number</dt><dd><span id="checking-account-number"></span> <button id="checking-account-edit" type="button" aria-expanded="false" aria-controls="checking-account-form" disabled>Add</button></dd>
+    </dl>
+    <form id="checking-account-form" hidden>
+      <input id="checking-account-input" type="password" inputmode="numeric" autocomplete="off" aria-label="Checking account number" required>
+      <button id="checking-account-save" type="submit">Save</button>
+    </form>
+    <small id="checking-account-status" role="status"></small>
   </aside>
   <div class="finance-actions"><button id="finance-admin" type="button">Admin</button><button id="finance-sync" type="button">Sync</button><button id="export" type="button">Export CSV</button><button id="add" type="button">+ Add transaction</button><small class="finance-sync-status" id="finance-sync-status" role="status" aria-live="polite">Bank sync: checking…</small></div></div><nav class="finance-tabs" id="finance-tabs" aria-label="Finance sections"><button type="button" id="finance-refresh">Refresh records</button></nav><div id="save-status" role="status" aria-live="polite"></div><div id="finance-content"></div></div></main></div></div>
 <dialog id="finance-admin-dialog"><h2>Arrange finance tabs</h2><p>Use the arrows to reorder tabs. Turn Show off to hide a tab without deleting its data. Save to keep your choices across devices.</p><ol id="finance-order"></ol><div class="dialog-actions"><button id="finance-admin-close" type="button">Cancel</button><button id="finance-admin-save" type="button">Save order</button></div></dialog><dialog id="editor"><form id="transaction-form"><h2 id="editor-title">Add transaction</h2><div class="form-grid"><label>Date<input name="date" type="date" required></label><input name="account" type="hidden" value="Personal"><label>Payee / description<input name="payee" list="payee-options" required></label><datalist id="payee-options"></datalist><label>Category <button class="add-fin-option" id="add-category" type="button">+ Add category</button><select id="category-picker" aria-label="Choose category"><option value="">Choose category</option></select><input name="category" list="categories" placeholder="Or type a new category"></label><datalist id="categories"></datalist><label>Subcategory <button class="add-fin-option" id="add-subcategory" type="button">+ Add subcategory</button><select id="subcategory-picker" aria-label="Choose subcategory"><option value="">Choose subcategory</option></select><input name="subcategory" list="subcategories" placeholder="Or type a new subcategory"></label><datalist id="subcategories"></datalist><label id="activity-label">Vehicle<select id="vehicle-picker" aria-label="Choose vehicle"><option value="">Choose a vehicle</option></select><input name="activity" list="activity-options" placeholder="Or type a vehicle name"></label><datalist id="activity-options"></datalist><label>Amount<input name="amount" type="number" step="0.01" required placeholder="-0.00 for expense"></label><label>Type<select name="type" required><option value="Expense">Expense</option><option value="Income">Income</option><option value="Adjustment">Adjustment</option></select></label><label>Transaction method<select name="method"><option value="">Choose method</option><option>Credit card</option><option>Check</option><option>Cash</option><option>ATM</option><option>EFT</option><option>AR</option><option>ACH</option><option>Digital</option><option>Debit</option><option>Zelle</option><option>Deposit</option></select></label><label>Status<select name="cleared"><option value="Pending">Pending</option><option value="Cleared">Cleared</option></select></label><label>Notes<input name="notes"></label></div><p class="category-help">Choose a suggestion or use Add category / Add subcategory to type your own. Save the transaction to keep new names in the dropdown.</p><p id="editor-status" role="status" aria-live="polite"></p><div class="dialog-actions"><button type="button" id="cancel">Cancel</button><button type="submit">Save transaction</button></div></form></dialog>
 
-<script src="https://accounts.google.com/gsi/client" async defer></script><script src="finance.js?v=20261129-annual-vehicle-mileage"></script><script src="portal.js?v=20261111-subpage5"></script><script src="sheets.js?v=20261129-garage-vehicles"></script><script src="historical-fuel.js?v=1"></script><script src="fuel-core.js?v=20261109-mpg-auto"></script><script src="fuel-seeds.js?v=20261029-fuel1"></script><script src="fuel-store.js?v=garage-audit-1"></script><script src="finance-sync.js?v=1"></script></body></html>
+<script src="https://accounts.google.com/gsi/client" async defer></script><script src="finance.js?v=20261129-annual-vehicle-mileage"></script><script src="portal.js?v=20261111-subpage5"></script><script src="sheets.js?v=20261129-garage-vehicles"></script><script src="historical-fuel.js?v=1"></script><script src="fuel-core.js?v=20261109-mpg-auto"></script><script src="fuel-seeds.js?v=20261029-fuel1"></script><script src="fuel-store.js?v=garage-audit-1"></script><script src="finance-sync.js?v=1"></script><script>
+(() => {
+  const card = document.getElementById('checking-reference');
+  const value = document.getElementById('checking-account-number');
+  const form = document.getElementById('checking-account-form');
+  const input = document.getElementById('checking-account-input');
+  const edit = document.getElementById('checking-account-edit');
+  const save = document.getElementById('checking-account-save');
+  const status = document.getElementById('checking-account-status');
+  const fileName = 'TisZod Checking Account Reference';
+  const drive = 'https://www.googleapis.com/drive/v3/files';
+  let fileId = '';
+
+  async function request(url, options = {}) {
+    if (!thAuthorized()) throw new Error('Sign in again to access your account reference.');
+    const response = await fetch(url, {
+      ...options,
+      cache: 'no-store',
+      headers: { ...options.headers, Authorization: 'Bearer ' + thToken }
+    });
+    if (!response.ok) throw new Error('Google Drive could not open your account reference. Try again.');
+    return response.json();
+  }
+
+  async function load() {
+    if (!thAuthorized()) return;
+    card.hidden = false;
+    edit.disabled = true;
+    status.textContent = '';
+    value.textContent = 'Loading…';
+    try {
+      const params = new URLSearchParams({
+        q: "trashed = false and 'me' in owners and appProperties has { key='tiszodReference' and value='checking' }",
+        fields: 'files(id,shared),nextPageToken',
+        pageSize: '2'
+      });
+      const { files, nextPageToken } = await request(drive + '?' + params);
+      if (nextPageToken || files.length > 1 || (files[0] && files[0].shared !== false)) {
+        throw new Error('The account reference must be in one private Drive file.');
+      }
+      fileId = files[0]?.id ?? '';
+      const record = fileId ? await request(drive + '/' + encodeURIComponent(fileId) + '?alt=media') : null;
+      const number = record?.accountNumber;
+      value.textContent = typeof number === 'string' && /^\d{4,30}$/.test(number) ? number : 'Not saved';
+      edit.textContent = fileId ? 'Edit' : 'Add';
+      edit.disabled = false;
+    } catch (error) {
+      value.textContent = 'Unavailable';
+      status.textContent = error.message;
+    }
+  }
+
+  edit.addEventListener('click', () => {
+    form.hidden = !form.hidden;
+    edit.setAttribute('aria-expanded', String(!form.hidden));
+    input.value = '';
+    if (!form.hidden) input.focus();
+  });
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const accountNumber = input.value.replace(/\s/g, '');
+    if (!/^\d{4,30}$/.test(accountNumber)) {
+      status.textContent = 'Enter the account number using digits only.';
+      return;
+    }
+    save.disabled = true;
+    edit.disabled = true;
+    status.textContent = '';
+    try {
+      if (!fileId) {
+        const file = await request(drive + '?fields=id,shared', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: fileName, mimeType: 'application/json',
+            appProperties: { tiszodReference: 'checking' }
+          })
+        });
+        if (file.shared !== false) throw new Error('The Drive file must be private.');
+        fileId = file.id;
+      }
+      const target = encodeURIComponent(fileId);
+      const file = await request(drive + '/' + target + '?fields=shared,ownedByMe');
+      if (file.shared !== false || file.ownedByMe !== true) {
+        throw new Error('The Drive file must be private and owned by your signed-in account.');
+      }
+      await request('https://www.googleapis.com/upload/drive/v3/files/' + target + '?uploadType=media', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accountNumber })
+      });
+      value.textContent = accountNumber;
+      input.value = '';
+      form.hidden = true;
+      edit.textContent = 'Edit';
+      edit.setAttribute('aria-expanded', 'false');
+      status.textContent = 'Saved';
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      save.disabled = false;
+      edit.disabled = false;
+    }
+  });
+
+  window.addEventListener('tiszod-drive-books-connected', load);
+  load();
+})();
+</script></body></html>
