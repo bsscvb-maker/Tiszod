@@ -2,6 +2,13 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TisZod · Finance</title><meta name="theme-color" content="#0b1019">
 <link rel="stylesheet" href="portal-dark.css?v=8"><link rel="stylesheet" href="finance.css?v=21"><link rel="stylesheet" href="auth.css?v=6"><link rel="stylesheet" href="finance-workspace.css?v=6"><link rel="stylesheet" href="portal-layout.css?v=20261028"><script src="saved-state.js?v=1"></script><script src="card-titles.js?v=20261106" defer></script><link rel="stylesheet" href="portal-section.css?v=20261107-aligned"><style>
+#finance-overview{margin:1rem 0 1.5rem}
+.finance-overview-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:1rem}
+.finance-overview-grid article{background:#172234;border:1px solid #3a506a;border-radius:12px;padding:1rem}
+.finance-overview-grid h3{margin:0 0 .5rem}
+.finance-overview-value{font-size:1.55rem;font-weight:700;margin:.25rem 0}
+#finance-scores label{display:block;margin:.5rem 0}
+#finance-scores input{display:block;max-width:100%;box-sizing:border-box}
 .finance-landing .finance-collection-cards[hidden]{display:none}
 .finance-landing .finance-collection-cards>.tile{background:#172234;border:1px solid #3a506a;color:#edf3fb;text-decoration:none}
 .finance-landing .finance-collection-cards>.tile:is(:hover,:focus-visible){border-color:#a9ceff}
@@ -27,6 +34,25 @@
   <p id="finance-collection-description">Banking, bank accounts, credit reports, taxes, and financial documents.</p>
  </header>
  <p id="finance-collection-back" hidden><a href="finance.html">← Finance</a></p>
+ <section id="finance-overview" aria-labelledby="finance-overview-title" hidden>
+  <h2 id="finance-overview-title">Finance Overview</h2>
+  <div class="finance-overview-grid">
+   <article><h3>Available Cash</h3><p class="finance-overview-value" id="finance-cash">—</p><p>Capital One 360 Checking</p><p id="finance-bank-sync" aria-live="polite"></p><a href="checking.html">Open Checking</a></article>
+   <article><h3>Spending This Month</h3><p class="finance-overview-value" id="finance-spending">—</p><p>Cleared checking expenses, excluding transfers and debt payments.</p></article>
+   <article><h3>Credit Scores</h3>
+    <p id="finance-score-summary"></p>
+    <details><summary>Record scores</summary>
+     <form id="finance-scores">
+      <label>TransUnion <input name="transunion" type="number" min="300" max="850" step="1"></label>
+      <label>Equifax <input name="equifax" type="number" min="300" max="850" step="1"></label>
+      <button type="submit">Save scores</button>
+      <p id="finance-score-status" role="status"></p>
+     </form>
+    </details>
+    <a href="https://www.creditkarma.com/" target="_blank" rel="noopener noreferrer">Open Credit Karma</a>
+   </article>
+  </div>
+ </section>
  <nav class="portal-section-cards finance-collection-cards" aria-label="Finance collections" data-finance-view="finance">
   <a class="tile" href="finance.html?view=banking"><img class="portal-section-cover" src="command-photos/finance.webp" alt=""><div class="portal-section-card-body"><strong>Banking</strong><span>Checking and savings balances, transactions, and reconciliation.</span></div></a>
   <a class="tile" href="finance.html?view=accounts"><img class="portal-section-cover" src="assets/career/folders/pc-banking.webp" alt=""><div class="portal-section-card-body"><strong>All Bank Accounts</strong><span>Dollar Bank, Capital One, and Way2Go.</span></div></a>
@@ -63,7 +89,105 @@
   document.getElementById('finance-collection-back').hidden = false;
   for (const section of document.querySelectorAll('[data-finance-view]')) section.hidden = section.dataset.financeView !== view;
  }
- window.thStart = async () => {document.getElementById('th-connection').textContent = 'Private workspace connected';};
+ const overview = document.getElementById('finance-overview');
+ const cash = document.getElementById('finance-cash');
+ const spending = document.getElementById('finance-spending');
+ const sync = document.getElementById('finance-bank-sync');
+ const scores = document.getElementById('finance-scores');
+ const scoreSummary = document.getElementById('finance-score-summary');
+ const scoreStatus = document.getElementById('finance-score-status');
+ const settingsSheet = 'Personal Finance Settings';
+ const scoreRange = 'D1:E2';
+ const currency = new Intl.NumberFormat('en-US', {style:'currency', currency:'USD'});
+ const eastern = new Intl.DateTimeFormat('sv-SE', {timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
+ const scoreFields = [['TransUnion','transunion'],['Equifax','equifax']];
+ let savedScores = [];
+ let refreshTimer;
+
+ function normalized(value) { return String(value ?? '').trim().toLowerCase(); }
+
+ function ledgerMonth(value) {
+  if (typeof value === 'number' && Number.isFinite(value)) return new Date(Date.UTC(1899,11,30) + value * 86400000).toISOString().slice(0,7);
+  const date = String(value ?? '').trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(date)) return date.slice(0,7);
+  const local = /^(\d{1,2})\/\d{1,2}\/(\d{4})$/.exec(date);
+  return local ? local[2] + '-' + local[1].padStart(2,'0') : '';
+ }
+
+ function isCheckingExpense(row, month) {
+  const [,date,account,,category,subcategory,,,out,status,,,type] = row;
+  return ledgerMonth(date) === month && /capital one|360 checking/i.test(String(account))
+   && !/savings|credit|quicksilver|venture|savor|platinum|spark/i.test(String(account))
+   && normalized(status) === 'cleared' && normalized(type) === 'expense' && Number(out) > 0
+   && !/transfer|credit card payment|loan payment/.test(normalized(category + ' ' + subcategory))
+   && !['cash & transfers','savings'].includes(normalized(category));
+ }
+
+ function renderScores(rows) {
+  savedScores = rows;
+  for (const [index,[,field]] of scoreFields.entries()) scores.elements[field].value = rows[index]?.[0] ?? '';
+  scoreSummary.textContent = scoreFields.map(([label], index) => {
+   const [score,date] = rows[index] || [];
+   return label + ' ' + (score ? score + (date ? ' (' + date + ')' : '') : '—');
+  }).join(' · ');
+ }
+
+ async function refreshOverview(readScores = false) {
+  if (!thAuthorized() || document.hidden && !readScores) return;
+  const query = new URLSearchParams({valueRenderOption:'UNFORMATTED_VALUE'});
+  const ranges = ["'" + settingsSheet + "'!A1:B", "'Personal Finance Transactions'!A2:M"];
+  if (readScores) ranges.push("'" + settingsSheet + "'!" + scoreRange);
+  for (const range of ranges) query.append('ranges', range);
+  try {
+   const {valueRanges} = await thSheets('/values:batchGet?' + query);
+   const settings = Object.fromEntries((valueRanges[0].values || []).filter(row => row.length === 2));
+   const amount = settings['Bank available balance'];
+   const lastSync = new Date(settings['Last successful bank sync'] || '');
+   cash.textContent = amount !== undefined && amount !== '' && Number.isFinite(Number(amount)) ? currency.format(Number(amount)) : '—';
+   sync.textContent = Number.isNaN(lastSync.getTime()) ? 'Bank sync date unavailable' : 'Last bank sync ' + lastSync.toLocaleString('en-US',{timeZone:'America/New_York',timeZoneName:'short'});
+   const month = eastern.format(new Date()).slice(0,7);
+   const transactions = valueRanges[1].values || [];
+   const total = transactions.filter(row => isCheckingExpense(row, month)).reduce((sum,row) => sum + Number(row[8]), 0);
+   spending.textContent = currency.format(total);
+   if (readScores) renderScores(valueRanges[2].values || []);
+  } catch {
+   sync.textContent = 'Could not refresh the private workbook.';
+   if (readScores) scores.querySelector('button').disabled = true;
+  }
+ }
+
+ scores.addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = scores.querySelector('button');
+  const entries = scoreFields.map(([,field]) => scores.elements[field].value);
+  if (!entries.some(Boolean)) {
+   scoreStatus.textContent = 'Enter at least one score.';
+   return;
+  }
+  const recorded = eastern.format(new Date());
+  const values = entries.map((entry,index) => entry && Number(entry) !== Number(savedScores[index]?.[0])
+   ? [Number(entry),recorded] : savedScores[index] || ['','']);
+  button.disabled = true;
+  try {
+   await thWriteRanges([{sheet:settingsSheet,range:scoreRange,values}], 'RAW', true);
+   renderScores(values);
+   scoreStatus.textContent = 'Scores saved.';
+  } catch {
+   scoreStatus.textContent = 'Could not save scores. Try again.';
+  } finally {
+   button.disabled = false;
+  }
+ });
+
+ window.thStart = async () => {
+  document.getElementById('th-connection').textContent = 'Private workspace connected';
+  if (Object.hasOwn(views,view)) return;
+  scores.querySelector('button').disabled = false;
+  await refreshOverview(true);
+  overview.hidden = false;
+  clearInterval(refreshTimer);
+  refreshTimer = setInterval(refreshOverview, 300000);
+ };
 })();
 </script>
 <script src="https://accounts.google.com/gsi/client" async defer></script><script src="portal.js?v=20261111-subpage5"></script><script src="sheets.js?v=20261119-workbook-sync"></script><script src="module-search.js?v=20261119-workbook-sync"></script></body></html>
