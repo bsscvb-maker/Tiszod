@@ -83,6 +83,15 @@ function portalNavBadge(color,glyph){return `<svg viewBox="0 0 32 32" width="100
   }
   if(nav&&!nav.querySelector('[href="education.html"]')){const a=document.createElement('a');a.href='education.html';const active=location.pathname.endsWith('/education.html')&&document.body.dataset.thPage==='education';a.className='th-nav-link'+(active?' active':'');if(active)a.setAttribute('aria-current','page');a.innerHTML='<span class="th-nav-icon" aria-hidden="true">▤</span><span>Education</span>';nav.append(a);}
   if(nav&&!nav.querySelector('[href="accounts.html"]')){const a=document.createElement('a');a.href='accounts.html';const active=location.pathname.endsWith('/accounts.html');a.className='th-nav-link'+(active?' active':'');if(active)a.setAttribute('aria-current','page');a.innerHTML='<span class="th-nav-icon" aria-hidden="true">🔑</span><span>Accounts</span>';nav.append(a);}
+  if (nav && !nav.querySelector('[href="appointments.html"]')) {
+    const link = document.createElement('a');
+    const active = document.body.dataset.thPage === 'appointments';
+    link.href = 'appointments.html';
+    link.className = 'th-nav-link' + (active ? ' active' : '');
+    if (active) link.setAttribute('aria-current', 'page');
+    link.innerHTML = '<span class="th-nav-icon" aria-hidden="true">▦</span><span>Appointments</span>';
+    nav.append(link);
+  }
   if (nav && !nav.querySelector('[href="shipments.html"]')) {
     const link = document.createElement('a');
     link.href = 'shipments.html';
