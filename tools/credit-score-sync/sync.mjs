@@ -66,7 +66,7 @@ async function writeScores(values) {
       text = await page.evaluate(() => navigator.clipboard.readText());
     }
     if (!text) throw new Error('Could not read or confirm the score range.');
-    return text.replace(/\r/g, '').split('\n').map(line => line.split('\t'));
+    return text.replace(/\r/g, '').replace(/\n$/, '').split('\n').map(line => line.split('\t'));
   }
 
   const existing = await readRange();
