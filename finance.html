@@ -4,8 +4,12 @@
 <link rel="stylesheet" href="portal-dark.css?v=8"><link rel="stylesheet" href="finance.css?v=21"><link rel="stylesheet" href="auth.css?v=6"><link rel="stylesheet" href="finance-workspace.css?v=6"><link rel="stylesheet" href="portal-layout.css?v=20261028"><script src="saved-state.js?v=1"></script><script src="card-titles.js?v=20261106" defer></script><link rel="stylesheet" href="portal-section.css?v=20261107-aligned"><style>
 
 #finance-overview{margin:1.35rem 0 1.5rem;container-type:inline-size}
-.finance-overview-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.4rem .75rem;margin-bottom:.75rem}
-#finance-overview-title{font-size:1.15rem;letter-spacing:-.01em;margin:0}
+
+.finance-landing .finance-hero{position:relative}
+.finance-hero #finance-credit-updated{position:absolute;top:1.5rem;right:1.5rem}
+@media(max-width:700px){
+ .finance-hero #finance-credit-updated{position:static;align-self:flex-start;margin-top:.75rem}
+}
 .finance-overview-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:.8rem}
 .finance-overview-grid article{min-width:0;display:flex;flex-direction:column;gap:.5rem;padding:1rem 1.15rem;background:#172234;border:1px solid #34455f;border-radius:12px}
 #finance-credit{display:contents}
@@ -14,8 +18,8 @@
 .finance-overview-grid p{margin:0}
 .finance-overview-grid .finance-overview-value,.finance-score-number output{display:block;color:#edf3fb;font-size:1.9rem;font-weight:750;line-height:1.15;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
 .finance-overview-grid .finance-overview-detail{color:#aebed2;font-size:.78rem;line-height:1.45}
-.finance-overview-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.3rem .75rem;margin-top:auto;padding-top:.3rem}
-.finance-overview-footer a{color:#a9ceff;font-size:.78rem;text-underline-offset:.18em}
+
+
 .finance-overview-grid .finance-score-card{justify-content:center;align-items:center;gap:.75rem;text-align:center}
 .finance-score-logo{display:grid;place-items:center;width:min(100%,9rem);height:2.5rem;margin-inline:auto}
 .finance-score-logo img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
@@ -33,7 +37,7 @@
  .finance-overview-grid{gap:.65rem}
  .finance-overview-grid article{padding:.85rem .9rem}
  .finance-overview-grid .finance-overview-value{font-size:1.65rem}
- .finance-overview-footer a{display:inline-flex;align-items:center;min-height:44px}
+
 }
 @container (min-width:320px) and (max-width:739px){
  .finance-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -60,20 +64,17 @@
 <div class="th-app"><aside class="th-sidebar"><a class="th-brand" href="./"><span class="th-brand-mark" style="background:transparent;overflow:hidden"><img src="tiszod-crest.svg" alt="" style="width:100%;height:100%;object-fit:contain"></span><span>TisZod<small>Personal workspace</small></span></a><nav aria-label="TisZod pages"><div class="th-nav-label">Main</div><a class="th-nav-link" href="./"><span class="th-nav-icon">⌂</span>Home</a><div class="th-nav-label">Workspaces</div><a class="th-nav-link active" aria-current="page" href="finance.html"><span class="th-nav-icon" style="overflow:hidden"><img src="finance-mark.svg?v=1" alt="" style="display:block;width:100%;height:100%;object-fit:contain;border-radius:4px"></span>Finance</a><a class="th-nav-link" href="freebirds.html"><span class="th-nav-icon" style="overflow:hidden"><img src="freebirds-logo.svg" alt="" style="display:block;width:100%;height:100%;object-fit:contain;border-radius:4px;object-fit:cover;object-position:50% 72%"></span>Freebirds</a><a class="th-nav-link" href="vehicles.html"><span class="th-nav-icon ram-nav-icon" style="overflow:hidden;position:relative"><img src="ram-nav.webp" alt="" style="position:absolute;display:block;width:128px;height:72px;max-width:none;left:-7px;top:-20px"></span>Vehicles</a><a class="th-nav-link" href="equipment.html"><span class="th-nav-icon" style="overflow:hidden"><img src="husqvarna-mark.svg" alt="" style="display:block;width:100%;height:100%;object-fit:contain;border-radius:4px;background:#fff"></span>Equipment</a><a class="th-nav-link" href="watercraft.html"><span class="th-nav-icon" style="overflow:hidden"><img src="yamaha-mark.svg" alt="" style="display:block;width:100%;height:100%;object-fit:contain;border-radius:4px;background:#fff"></span>Watercraft</a><a class="th-nav-link" href="pets.html"><span class="th-nav-icon" style="overflow:hidden"><img src="pets-mark.svg" alt="" style="display:block;width:100%;height:100%;object-fit:contain;border-radius:4px"></span>Pets</a><div class="th-nav-label">System</div><a class="th-nav-link" href="admin.html"><span class="th-nav-icon">⚙</span>Administration</a></nav><div class="th-sidebar-foot">© 2026 TisZod<br>Private personal workspace</div></aside>
 <div class="th-app-main"><header class="th-app-topbar"><div><strong>Finance</strong><small>Personal finance</small></div><span class="th-connection" id="th-connection">Connecting…</span></header>
 <main class="th-page-content portal-section finance-landing">
- <header class="portal-section-hero">
+ <header class="portal-section-hero finance-hero">
   <div class="finance-hero-heading">
   <div class="portal-section-kicker">TISZOD / FINANCIAL RECORDS</div>
   <h1 id="finance-collection-title">Finance</h1>
   <p id="finance-collection-description">Banking, bank accounts, credit reports, taxes, and financial documents.</p>
   </div>
 
+  <time id="finance-credit-updated" class="th-connection connected" aria-label="Last Finance data update" hidden></time>
  </header>
  <p id="finance-collection-back" hidden><a href="finance.html">← Finance</a></p>
- <section id="finance-overview" aria-labelledby="finance-overview-title" hidden>
-  <div class="finance-overview-heading">
-   <h2 id="finance-overview-title">Finance Overview</h2>
-   <time id="finance-credit-updated" class="th-connection connected" aria-label="Last credit score update" hidden></time>
-  </div>
+ <section id="finance-overview" aria-label="Finance overview" hidden>
   <div class="finance-overview-grid">
    <div id="finance-credit" hidden>
     <article class="finance-score-card" aria-label="Equifax">
@@ -88,16 +89,10 @@
    <article>
     <h3>Available Cash</h3>
     <p class="finance-overview-value" id="finance-cash">—</p>
-    <p class="finance-overview-detail">Capital One 360 Checking</p>
-    <div class="finance-overview-footer">
-     <p class="finance-overview-detail" id="finance-bank-sync" aria-live="polite"></p>
-     <a href="checking.html">Open Checking</a>
-    </div>
    </article>
    <article>
     <h3>Spending This Month</h3>
     <p class="finance-overview-value" id="finance-spending">—</p>
-    <p class="finance-overview-detail">Cleared checking expenses, excluding transfers and debt payments</p>
    </article>
    
   </div>
@@ -141,7 +136,6 @@
  const overview = document.getElementById('finance-overview');
  const cash = document.getElementById('finance-cash');
  const spending = document.getElementById('finance-spending');
- const sync = document.getElementById('finance-bank-sync');
  const credit = document.getElementById('finance-credit');
  const updated = document.getElementById('finance-credit-updated');
  const settingsSheet = 'Personal Finance Settings';
@@ -206,21 +200,33 @@
    }
    if (score && instant) timestamps.push({stamp,date,instant});
   }
-  const latest = timestamps.sort((left,right) => right.instant - left.instant)[0];
+  scoreUpdate = timestamps.sort((left,right) => right.instant - left.instant)[0];
+  renderFinanceUpdate();
+ }
+
+ let scoreUpdate;
+ let bankUpdate;
+
+ function renderFinanceUpdate() {
+  const scoreIsLatest = scoreUpdate && (!bankUpdate ||
+   (scoreUpdate.date ? scoreUpdate.stamp > eastern.format(bankUpdate.instant) : scoreUpdate.instant > bankUpdate.instant));
+  const latest = scoreIsLatest ? scoreUpdate : bankUpdate;
   updated.hidden = !latest;
-  if (latest) {
-   updated.dateTime = latest.stamp;
-   updated.textContent = latest.date ? latest.stamp : latest.instant.toLocaleString('en-US',{
-    timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'
-   });
-  }
+  if (!latest) return;
+  updated.dateTime = latest.stamp;
+  updated.title = scoreIsLatest ? 'Last credit score update' : 'Last successful checking sync';
+  const formatted = latest.date ? latest.stamp : latest.instant.toLocaleString('en-US',{
+   timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'
+  });
+  updated.textContent = formatted;
+  updated.setAttribute('aria-label', updated.title + ', ' + formatted);
  }
 
  async function refreshScores() {
   try {
    renderScores(await thValues("'" + settingsSheet + "'!" + scoreRange,'UNFORMATTED_VALUE'));
   } catch {
-   updated.hidden = true;
+   renderFinanceUpdate();
   }
  }
 
@@ -236,12 +242,13 @@
    const amount = checkingAvailable(valueRanges[0].values?.[2]?.[1], transactions);
    const lastSync = new Date(settings['Last successful bank sync'] || '');
    cash.textContent = amount === null ? '—' : currency.format(amount);
-   sync.textContent = Number.isNaN(lastSync.getTime()) ? 'Bank sync date unavailable' : 'Last bank sync ' + lastSync.toLocaleString('en-US',{timeZone:'America/New_York',timeZoneName:'short'});
+   bankUpdate = Number.isNaN(lastSync.getTime()) ? undefined : {stamp:lastSync.toISOString(),instant:lastSync};
+   renderFinanceUpdate();
    const month = eastern.format(new Date()).slice(0,7);
    const total = transactions.filter(row => isCheckingExpense(row, month)).reduce((sum,row) => sum + Number(row[8]), 0);
    spending.textContent = currency.format(total);
   } catch {
-   sync.textContent = 'Could not refresh the private workbook.';
+   renderFinanceUpdate();
   }
  }
 
