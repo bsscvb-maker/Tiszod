@@ -3,15 +3,26 @@
 <title>TisZod · Finance</title><meta name="theme-color" content="#0b1019">
 <link rel="stylesheet" href="portal-dark.css?v=8"><link rel="stylesheet" href="finance.css?v=21"><link rel="stylesheet" href="auth.css?v=6"><link rel="stylesheet" href="finance-workspace.css?v=6"><link rel="stylesheet" href="portal-layout.css?v=20261028"><script src="saved-state.js?v=1"></script><script src="card-titles.js?v=20261106" defer></script><link rel="stylesheet" href="portal-section.css?v=20261107-aligned"><style>
 
-#finance-credit{min-width:0;display:grid;align-content:start;gap:.65rem}
-#finance-credit[hidden]{display:none}
-.finance-score-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
-.finance-score-grid>div{--score-accent:#78d9ff;display:grid;gap:.25rem;min-width:0;padding:.75rem .85rem;border:1px solid color-mix(in srgb,var(--score-accent) 32%,#1b2b40);border-top:2px solid var(--score-accent);border-radius:12px;background:radial-gradient(ellipse at top right,color-mix(in srgb,var(--score-accent) 19%,transparent),transparent 73%),#101b2b}
-.finance-score-grid>div:first-child{--score-accent:#c5a7ff}
-.finance-score-grid strong{color:var(--score-accent);font-size:clamp(.68rem,1.4vw,.82rem);overflow-wrap:anywhere}
-.finance-score-grid output{color:#f5f8ff;font-size:clamp(1.65rem,3.2vw,2.5rem);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
-#finance-credit-updated{justify-self:end;color:#86efac;background:#12372d;border:1px solid #27614c;border-radius:999px;padding:.2rem .55rem;font-size:.72rem;white-space:nowrap}
+#finance-overview{margin:1.35rem 0 1.5rem;container-type:inline-size}
+#finance-overview-title{font-size:1.15rem;letter-spacing:-.01em;margin:0 0 .75rem}
+.finance-overview-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:.8rem}
+.finance-overview-grid>article{min-width:0;display:flex;flex-direction:column;gap:.5rem;padding:1rem 1.15rem;background:#172234;border:1px solid #34455f;border-radius:12px}
+.finance-overview-grid>article[hidden]{display:none}
+.finance-overview-grid h3,.finance-score-grid strong{font-size:.84rem;font-weight:650;line-height:1.35;color:#c6d4e6;margin:0}
+.finance-overview-grid p{margin:0}
+.finance-overview-grid .finance-overview-value,.finance-score-grid output{display:block;color:#edf3fb;font-size:1.9rem;font-weight:750;line-height:1.15;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.finance-overview-grid .finance-overview-detail{color:#aebed2;font-size:.78rem;line-height:1.45}
+.finance-overview-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.3rem .75rem;margin-top:auto;padding-top:.3rem}
+.finance-overview-footer a{color:#a9ceff;font-size:.78rem;text-underline-offset:.18em}
+.finance-score-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+.finance-score-grid>div{display:grid;align-content:start;gap:.5rem}
+.finance-score-grid>div+div{border-left:1px solid #34455f;padding-left:.75rem}
+#finance-credit .finance-overview-footer{justify-content:flex-end}
+#finance-credit-updated{color:#86efac;background:#12372d;border:1px solid #27614c;border-radius:999px;padding:.2rem .55rem;font-size:.72rem;white-space:nowrap}
 #finance-credit-updated[hidden]{display:none}
+@container (min-width:740px){
+ .finance-overview-grid{grid-template-columns:1.1fr 1fr 1fr}
+}
 .finance-landing .finance-collection-cards[hidden]{display:none}
 .finance-landing .finance-collection-cards>.tile{background:#172234;border:1px solid #3a506a;color:#edf3fb;text-decoration:none}
 .finance-landing .finance-collection-cards>.tile:is(:hover,:focus-visible){border-color:#a9ceff}
@@ -48,10 +59,22 @@
      <div><strong id="finance-equifax-label">Equifax</strong><output id="finance-equifax-score" aria-labelledby="finance-equifax-label">—</output></div>
      <div><strong id="finance-transunion-label">TransUnion</strong><output id="finance-transunion-score" aria-labelledby="finance-transunion-label">—</output></div>
     </div>
-    <time id="finance-credit-updated" class="th-connection connected" aria-label="Last score update" hidden></time>
+    <div class="finance-overview-footer"><time id="finance-credit-updated" class="th-connection connected" aria-label="Last score update" hidden></time></div>
    </article>
-   <article><h3>Available Cash</h3><p class="finance-overview-value" id="finance-cash">—</p><p>Estimated available balance from Capital One 360 Checking</p><p id="finance-bank-sync" aria-live="polite"></p><a href="checking.html">Open Checking</a></article>
-   <article><h3>Spending This Month</h3><p class="finance-overview-value" id="finance-spending">—</p><p>Cleared checking expenses, excluding transfers and debt payments.</p></article>
+   <article>
+    <h3>Available Cash</h3>
+    <p class="finance-overview-value" id="finance-cash">—</p>
+    <p class="finance-overview-detail">Capital One 360 Checking</p>
+    <div class="finance-overview-footer">
+     <p class="finance-overview-detail" id="finance-bank-sync" aria-live="polite"></p>
+     <a href="checking.html">Open Checking</a>
+    </div>
+   </article>
+   <article>
+    <h3>Spending This Month</h3>
+    <p class="finance-overview-value" id="finance-spending">—</p>
+    <p class="finance-overview-detail">Cleared checking expenses, excluding transfers and debt payments</p>
+   </article>
    
   </div>
  </section>
