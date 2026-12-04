@@ -21,9 +21,9 @@
 
 
 .finance-overview-grid .finance-score-card{display:grid;grid-template-rows:2.75rem minmax(2.8rem,auto) 1.15rem;justify-items:center;align-items:center;gap:.55rem;text-align:center;padding-block:1rem}
-.finance-metric-label{display:flex;align-items:center;justify-content:center;gap:.45rem;min-width:0}
-.finance-metric-icon{display:grid;place-items:center;width:2rem;height:2rem;flex:none;border:1px solid #3a5778;border-radius:7px;background:#20344e;color:#a9ceff}
-.finance-metric-icon svg{width:1.15rem;height:1.15rem}
+.finance-overview-grid .finance-metric-label{font-size:clamp(.88rem,2.6cqi,1.15rem);font-weight:750;letter-spacing:-.015em;line-height:1.15;text-wrap:balance}
+.finance-overview-grid #finance-cash,.finance-overview-grid .finance-cash-label{color:#79e1cc}
+.finance-overview-grid #finance-spending,.finance-overview-grid .finance-spending-label{color:#f7c782}
 .finance-metric-trend{min-height:1.15rem;display:flex;align-items:center;justify-content:center;gap:.4rem;color:#c6d4e6;font-size:.72rem;font-weight:650}
 .finance-metric-trend .finance-score-arrow{width:.95rem;height:.78rem}
 .finance-metric-trend .finance-score-change{gap:.25rem;font-size:.72rem}
@@ -32,6 +32,7 @@
 .finance-score-number{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.35rem .55rem;min-height:3.25rem}
 .finance-score-rating{color:#c6d4e6;font-size:.78rem;font-weight:650;line-height:1.3}
 .finance-score-rating:empty{display:none}
+.finance-score-next{color:#a9bfd8}
 .finance-score-change{display:inline-flex;align-items:center;gap:.2rem;font-size:.8rem;font-weight:750;white-space:nowrap}
 .finance-score-arrow{display:block;width:clamp(2.35rem,8cqi,3.1rem);height:1.95rem;background:currentColor;clip-path:polygon(50% 0,100% 52%,72% 52%,72% 100%,28% 100%,28% 52%,0 52%)}
 .finance-score-change[data-direction="down"] .finance-score-arrow{transform:rotate(180deg)}
@@ -97,12 +98,12 @@
     </article>
    </div>
    <article class="finance-score-card">
-    <div class="finance-metric-label"><span class="finance-metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h15a3 3 0 0 1 3 3v9H5a2 2 0 0 1-2-2V6Zm0 0 13-3v3m5 5h-5a2 2 0 0 0 0 4h5"/><path d="M16 13h.01"/></svg></span><h3>Available Cash</h3></div>
+    <h3 class="finance-metric-label finance-cash-label">Available Cash</h3>
     <div class="finance-score-number"><output class="finance-overview-value" id="finance-cash" aria-label="Available Cash">—</output></div>
     <div class="finance-metric-trend"><span class="finance-score-change" id="finance-cash-trend" hidden><span class="finance-score-arrow" aria-hidden="true"></span><span class="finance-score-points" aria-hidden="true"></span></span></div>
    </article>
    <article class="finance-score-card">
-    <div class="finance-metric-label"><span class="finance-metric-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Zm3 5h6m-6 4h6m-6 4h3"/></svg></span><h3>Spending This Month</h3></div>
+    <h3 class="finance-metric-label finance-spending-label">Spending This Month</h3>
     <div class="finance-score-number"><output class="finance-overview-value" id="finance-spending" aria-label="Spending This Month">—</output></div>
     <div class="finance-metric-trend"><span class="finance-score-change" id="finance-spending-trend" hidden><span class="finance-score-arrow" aria-hidden="true"></span><span class="finance-score-points" aria-hidden="true"></span></span></div>
    </article>
@@ -190,13 +191,14 @@
  }
 
  // Credit Karma's published VantageScore 3.0 ranges.
+ const creditKarmaTiers = [[300,'Poor'],[601,'Fair'],[661,'Good'],[781,'Excellent']];
+
  function creditKarmaRating(score) {
   const number = Number(score);
-  if (!Number.isInteger(number) || number < 300 || number > 850) return '';
-  if (number <= 600) return 'Poor';
-  if (number <= 660) return 'Fair';
-  if (number <= 780) return 'Good';
-  return 'Excellent';
+  if (!Number.isInteger(number) || number < 300 || number > 850) return null;
+  const next = creditKarmaTiers.findIndex(([minimum]) => minimum > number);
+  if (next < 0) return {label:creditKarmaTiers.at(-1)[1]};
+  return {label:creditKarmaTiers[next-1][1],points:creditKarmaTiers[next][0]-number,next:creditKarmaTiers[next][1]};
  }
 
  function renderScores(rows) {
@@ -207,7 +209,15 @@
    const date = /^\d{4}-\d{2}-\d{2}$/.test(stamp);
    const instant = stamp && Number.isFinite(Date.parse(stamp)) ? new Date(stamp) : null;
    document.getElementById('finance-' + field + '-score').textContent = score || '—';
-   document.getElementById('finance-' + field + '-rating').textContent = creditKarmaRating(score);
+   const rating = creditKarmaRating(score);
+   const label = document.getElementById('finance-' + field + '-rating');
+   label.textContent = rating?.label || '';
+   if (rating?.next) {
+    const next = document.createElement('span');
+    next.className = 'finance-score-next';
+    next.textContent = ' (' + rating.points + ' ' + (rating.points === 1 ? 'pt' : 'pts') + ' to ' + rating.next + ')';
+    label.append(next);
+   }
    const change = document.getElementById('finance-' + field + '-change');
    const prior = Number(rows[index + scoreFields.length]?.[0]);
    const delta = Number(score) - prior;
@@ -294,7 +304,7 @@
   })) return null;
   const current = rows.filter(row => isCheckingExpense(row,day.slice(0,7)) && ledgerDate(row[1]) <= day);
   const sum = list => list.reduce((total,row) => total + Number(row[8]),0);
-  return sum(current) - sum(lastMonth.filter(row => ledgerDate(row[1]) <= previousDay));
+  return {difference:sum(current) - sum(lastMonth.filter(row => ledgerDate(row[1]) <= previousDay)),previousDay};
  }
 
  async function refreshOverview() {
@@ -315,7 +325,13 @@
    const month = day.slice(0,7);
    const total = transactions.filter(row => isCheckingExpense(row, month) && ledgerDate(row[1]) <= day).reduce((sum,row) => sum + Number(row[8]), 0);
    spending.textContent = currency.format(total);
-   showMoneyTrend('spending', spendingComparison(transactions,day), 'vs. the same period last month');
+   const comparison = spendingComparison(transactions,day);
+   const formatDay = value => new Date(value + 'T12:00:00Z').toLocaleDateString('en-US',{
+    timeZone:'America/New_York',month:'short',day:'numeric'
+   });
+   const period = value => formatDay(value.slice(0,7) + '-01') + '–' + formatDay(value);
+   showMoneyTrend('spending',comparison?.difference ?? null,
+    comparison ? '(' + period(day) + ' vs. ' + period(comparison.previousDay) + ')' : '');
    if (amount === null) showMoneyTrend('cash', null, '');
    else await refreshCashTrend(amount,day);
   } catch {
