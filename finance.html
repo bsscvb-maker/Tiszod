@@ -14,8 +14,10 @@
 .finance-overview-grid article{background:#172234;border:1px solid #3a506a;border-radius:12px;padding:1rem}
 .finance-overview-grid h3{margin:0 0 .5rem}
 .finance-overview-value{font-size:1.55rem;font-weight:700;margin:.25rem 0}
-#finance-scores label{display:block;margin:.5rem 0}
-#finance-scores input{display:block;max-width:100%;box-sizing:border-box}
+.finance-credit-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.4rem .65rem;margin-bottom:.5rem}
+.finance-overview-grid .finance-credit-heading h3{margin:0}
+#finance-credit-updated{color:#86efac;background:#12372d;border:1px solid #27614c;border-radius:999px;padding:.2rem .55rem;font-size:.72rem;white-space:nowrap}
+#finance-credit-updated[hidden]{display:none}
 .finance-landing .finance-collection-cards[hidden]{display:none}
 .finance-landing .finance-collection-cards>.tile{background:#172234;border:1px solid #3a506a;color:#edf3fb;text-decoration:none}
 .finance-landing .finance-collection-cards>.tile:is(:hover,:focus-visible){border-color:#a9ceff}
@@ -47,20 +49,12 @@
  <section id="finance-overview" aria-labelledby="finance-overview-title" hidden>
   <h2 id="finance-overview-title">Finance Overview</h2>
   <div class="finance-overview-grid">
-   <article id="finance-credit" aria-label="Credit Karma scores" hidden><h3>Credit Karma Scores</h3>
-    <p id="finance-credit-status" role="status">Loading saved scores…</p>
+   <article id="finance-credit" aria-label="Credit Karma scores" hidden>
+    <div class="finance-credit-heading"><h3>Credit Karma Scores</h3><time id="finance-credit-updated" class="th-connection connected" aria-label="Last score update" hidden></time></div>
     <div class="finance-score-grid">
      <div><strong>TransUnion</strong><output id="finance-transunion-score">—</output><small id="finance-transunion-date"></small></div>
      <div><strong>Equifax</strong><output id="finance-equifax-score">—</output><small id="finance-equifax-date"></small></div>
     </div>
-    <details><summary>Record scores</summary>
-     <form id="finance-scores">
-      <label>TransUnion <input name="transunion" type="number" min="300" max="850" step="1"></label>
-      <label>Equifax <input name="equifax" type="number" min="300" max="850" step="1"></label>
-      <button type="submit">Save scores</button>
-      <p id="finance-score-status" role="status"></p>
-     </form>
-    </details>
    </article>
    <article><h3>Available Cash</h3><p class="finance-overview-value" id="finance-cash">—</p><p>Estimated available balance from Capital One 360 Checking</p><p id="finance-bank-sync" aria-live="polite"></p><a href="checking.html">Open Checking</a></article>
    <article><h3>Spending This Month</h3><p class="finance-overview-value" id="finance-spending">—</p><p>Cleared checking expenses, excluding transfers and debt payments.</p></article>
@@ -107,16 +101,13 @@
  const cash = document.getElementById('finance-cash');
  const spending = document.getElementById('finance-spending');
  const sync = document.getElementById('finance-bank-sync');
- const scores = document.getElementById('finance-scores');
  const credit = document.getElementById('finance-credit');
- const creditStatus = document.getElementById('finance-credit-status');
- const scoreStatus = document.getElementById('finance-score-status');
+ const updated = document.getElementById('finance-credit-updated');
  const settingsSheet = 'Personal Finance Settings';
  const scoreRange = 'D1:E2';
  const currency = new Intl.NumberFormat('en-US', {style:'currency', currency:'USD'});
  const eastern = new Intl.DateTimeFormat('sv-SE', {timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
  const scoreFields = [['TransUnion','transunion'],['Equifax','equifax']];
- let savedScores = [];
  let refreshTimer;
 
  function normalized(value) { return String(value ?? '').trim().toLowerCase(); }
@@ -152,25 +143,31 @@
  }
 
  function renderScores(rows) {
-  savedScores = rows;
-  creditStatus.textContent = rows.some(row => row?.[0]) ? 'Saved scores · Automatic import unavailable' : 'No scores saved · Automatic import unavailable';
-  for (const [index,[,field]] of scoreFields.entries()) scores.elements[field].value = rows[index]?.[0] ?? '';
+  const timestamps = [];
   for (const [index,[,field]] of scoreFields.entries()) {
-   const [score,date] = rows[index] || [];
+   const [score,value] = rows[index] || [];
+   const stamp = String(value ?? '').trim();
+   const date = /^\d{4}-\d{2}-\d{2}$/.test(stamp);
+   const instant = stamp && Number.isFinite(Date.parse(stamp)) ? new Date(stamp) : null;
    document.getElementById('finance-' + field + '-score').textContent = score || '—';
-   document.getElementById('finance-' + field + '-date').textContent = score && date ? 'Recorded ' + date : 'No recorded date';
+   document.getElementById('finance-' + field + '-date').textContent = score && instant ? (date ? stamp : eastern.format(instant)) : '';
+   if (score && instant) timestamps.push({stamp,date,instant});
+  }
+  const latest = timestamps.sort((left,right) => right.instant - left.instant)[0];
+  updated.hidden = !latest;
+  if (latest) {
+   updated.dateTime = latest.stamp;
+   updated.textContent = latest.date ? latest.stamp : latest.instant.toLocaleString('en-US',{
+    timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'
+   });
   }
  }
 
  async function refreshScores() {
-  const button = scores.querySelector('button');
-  button.disabled = true;
   try {
    renderScores(await thValues("'" + settingsSheet + "'!" + scoreRange,'UNFORMATTED_VALUE'));
-   scoreStatus.textContent = '';
-   button.disabled = false;
   } catch {
-   creditStatus.textContent = 'Could not load scores from the private workbook.';
+   updated.hidden = true;
   }
  }
 
@@ -195,29 +192,6 @@
   }
  }
 
- scores.addEventListener('submit', async event => {
-  event.preventDefault();
-  const button = scores.querySelector('button');
-  const entries = scoreFields.map(([,field]) => scores.elements[field].value);
-  if (!entries.some(Boolean)) {
-   scoreStatus.textContent = 'Enter at least one score.';
-   return;
-  }
-  const recorded = eastern.format(new Date());
-  const values = entries.map((entry,index) => entry && Number(entry) !== Number(savedScores[index]?.[0])
-   ? [Number(entry),recorded] : savedScores[index] || ['','']);
-  button.disabled = true;
-  try {
-   await thWriteRanges([{sheet:settingsSheet,range:scoreRange,values}], 'RAW', true);
-   renderScores(values);
-   scoreStatus.textContent = 'Scores saved.';
-  } catch {
-   scoreStatus.textContent = 'Could not save scores. Try again.';
-  } finally {
-   button.disabled = false;
-  }
- });
-
  window.thStart = async () => {
   document.getElementById('th-connection').textContent = 'Private workspace connected';
   if (Object.hasOwn(views,view)) return;
@@ -225,7 +199,9 @@
   overview.hidden = false;
   await Promise.all([refreshScores(), refreshOverview()]);
   clearInterval(refreshTimer);
-  refreshTimer = setInterval(refreshOverview, 300000);
+  refreshTimer = setInterval(() => {
+   if (thAuthorized() && !document.hidden) void Promise.all([refreshScores(), refreshOverview()]);
+  }, 300000);
  };
 })();
 </script>
