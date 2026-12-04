@@ -4,40 +4,41 @@
 <link rel="stylesheet" href="portal-dark.css?v=8"><link rel="stylesheet" href="finance.css?v=21"><link rel="stylesheet" href="auth.css?v=6"><link rel="stylesheet" href="finance-workspace.css?v=6"><link rel="stylesheet" href="portal-layout.css?v=20261028"><script src="saved-state.js?v=1"></script><script src="card-titles.js?v=20261106" defer></script><link rel="stylesheet" href="portal-section.css?v=20261107-aligned"><style>
 
 #finance-overview{margin:1.35rem 0 1.5rem;container-type:inline-size}
-#finance-overview-title{font-size:1.15rem;letter-spacing:-.01em;margin:0 0 .75rem}
+.finance-overview-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.4rem .75rem;margin-bottom:.75rem}
+#finance-overview-title{font-size:1.15rem;letter-spacing:-.01em;margin:0}
 .finance-overview-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:.8rem}
-.finance-overview-grid>article{min-width:0;display:flex;flex-direction:column;gap:.5rem;padding:1rem 1.15rem;background:#172234;border:1px solid #34455f;border-radius:12px}
-.finance-overview-grid>article[hidden]{display:none}
-.finance-overview-grid h3,.finance-score-grid strong{font-size:.84rem;font-weight:650;line-height:1.35;color:#c6d4e6;margin:0}
+.finance-overview-grid article{min-width:0;display:flex;flex-direction:column;gap:.5rem;padding:1rem 1.15rem;background:#172234;border:1px solid #34455f;border-radius:12px}
+#finance-credit{display:contents}
+#finance-credit[hidden]{display:none}
+.finance-overview-grid h3{font-size:.84rem;font-weight:650;line-height:1.35;color:#c6d4e6;margin:0}
 .finance-overview-grid p{margin:0}
-.finance-overview-grid .finance-overview-value,.finance-score-grid output{display:block;color:#edf3fb;font-size:1.9rem;font-weight:750;line-height:1.15;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.finance-overview-grid .finance-overview-value,.finance-score-number output{display:block;color:#edf3fb;font-size:1.9rem;font-weight:750;line-height:1.15;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
 .finance-overview-grid .finance-overview-detail{color:#aebed2;font-size:.78rem;line-height:1.45}
 .finance-overview-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.3rem .75rem;margin-top:auto;padding-top:.3rem}
 .finance-overview-footer a{color:#a9ceff;font-size:.78rem;text-underline-offset:.18em}
-.finance-score-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-.finance-score-grid>div{display:grid;align-content:start;justify-items:center;text-align:center;gap:.5rem}
-.finance-score-grid>div+div{border-left:1px solid #34455f}
-.finance-score-number{display:flex;align-items:center;justify-content:center;gap:.28rem}
-.finance-score-grid output{color:#a9ceff}
-.finance-score-change{font-size:.8rem;font-weight:700;white-space:nowrap}
+.finance-overview-grid .finance-score-card{justify-content:center;align-items:center;gap:.75rem;text-align:center}
+.finance-score-logo{display:grid;place-items:center;width:min(100%,8.5rem);height:2.5rem;padding:.45rem .6rem;box-sizing:border-box;border-radius:6px;background:#f4f7fb}
+.finance-score-logo img{display:block;width:100%;height:100%;object-fit:contain}
+.finance-score-number{display:flex;align-items:center;justify-content:center;gap:.4rem;min-height:2.65rem}
+.finance-score-number output{color:#a9ceff}
+.finance-score-change{display:inline-flex;align-items:center;gap:.2rem;font-size:.8rem;font-weight:750;white-space:nowrap}
+.finance-score-arrow{font-size:2.6rem;line-height:.85}
 .finance-score-change[data-direction="up"]{color:#86efac}
 .finance-score-change[data-direction="down"]{color:#fda4af}
 .finance-score-change[hidden]{display:none}
-#finance-credit .finance-overview-footer{justify-content:flex-end}
 #finance-credit-updated{color:#86efac;background:#12372d;border:1px solid #27614c;border-radius:999px;padding:.2rem .55rem;font-size:.72rem;white-space:nowrap}
 #finance-credit-updated[hidden]{display:none}
 @container (max-width:739px){
  .finance-overview-grid{gap:.65rem}
- .finance-overview-grid>article{padding:.85rem .9rem}
- .finance-overview-grid .finance-overview-value,.finance-score-grid output{font-size:1.65rem}
+ .finance-overview-grid article{padding:.85rem .9rem}
+ .finance-overview-grid .finance-overview-value,.finance-score-number output{font-size:1.65rem}
  .finance-overview-footer a{display:inline-flex;align-items:center;min-height:44px}
 }
 @container (min-width:320px) and (max-width:739px){
  .finance-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- #finance-credit{grid-column:1/-1}
 }
 @container (min-width:740px){
- .finance-overview-grid{grid-template-columns:1.1fr 1fr 1fr}
+ .finance-overview-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 .finance-landing .finance-collection-cards[hidden]{display:none}
 .finance-landing .finance-collection-cards>.tile{background:#172234;border:1px solid #3a506a;color:#edf3fb;text-decoration:none}
@@ -68,15 +69,21 @@
  </header>
  <p id="finance-collection-back" hidden><a href="finance.html">← Finance</a></p>
  <section id="finance-overview" aria-labelledby="finance-overview-title" hidden>
-  <h2 id="finance-overview-title">Finance Overview</h2>
+  <div class="finance-overview-heading">
+   <h2 id="finance-overview-title">Finance Overview</h2>
+   <time id="finance-credit-updated" class="th-connection connected" aria-label="Last credit score update" hidden></time>
+  </div>
   <div class="finance-overview-grid">
-   <article id="finance-credit" aria-label="Credit Karma scores" hidden>
-    <div class="finance-score-grid">
-     <div><strong id="finance-equifax-label">Equifax</strong><div class="finance-score-number"><output id="finance-equifax-score" aria-labelledby="finance-equifax-label">—</output><span class="finance-score-change" id="finance-equifax-change" hidden></span></div></div>
-     <div><strong id="finance-transunion-label">TransUnion</strong><div class="finance-score-number"><output id="finance-transunion-score" aria-labelledby="finance-transunion-label">—</output><span class="finance-score-change" id="finance-transunion-change" hidden></span></div></div>
-    </div>
-    <div class="finance-overview-footer"><time id="finance-credit-updated" class="th-connection connected" aria-label="Last score update" hidden></time></div>
-   </article>
+   <div id="finance-credit" hidden>
+    <article class="finance-score-card" aria-label="Equifax">
+     <div class="finance-score-logo"><img src="assets/finance/equifax.svg" alt="Equifax"></div>
+     <div class="finance-score-number"><output id="finance-equifax-score" aria-label="Equifax score">—</output><span class="finance-score-change" id="finance-equifax-change" hidden><span class="finance-score-arrow" aria-hidden="true"></span><span class="finance-score-points" aria-hidden="true"></span></span></div>
+    </article>
+    <article class="finance-score-card" aria-label="TransUnion">
+     <div class="finance-score-logo"><img src="assets/finance/transunion.svg" alt="TransUnion"></div>
+     <div class="finance-score-number"><output id="finance-transunion-score" aria-label="TransUnion score">—</output><span class="finance-score-change" id="finance-transunion-change" hidden><span class="finance-score-arrow" aria-hidden="true"></span><span class="finance-score-points" aria-hidden="true"></span></span></div>
+    </article>
+   </div>
    <article>
     <h3>Available Cash</h3>
     <p class="finance-overview-value" id="finance-cash">—</p>
@@ -194,7 +201,8 @@
    if (!change.hidden) {
     change.dataset.direction = direction;
     const arrow = direction === 'up' ? '↑' : '↓';
-    change.textContent = hasPrior ? arrow + ' ' + Math.abs(delta) : arrow;
+    change.querySelector('.finance-score-arrow').textContent = arrow;
+    change.querySelector('.finance-score-points').textContent = hasPrior ? Math.abs(delta) : '';
     change.setAttribute('aria-label', hasPrior ? direction + ' ' + Math.abs(delta) + ' points' : 'Score moved ' + direction);
    }
    if (score && instant) timestamps.push({stamp,date,instant});
