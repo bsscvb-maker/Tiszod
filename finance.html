@@ -62,7 +62,7 @@
      </form>
     </details>
    </article>
-   <article><h3>Available Cash</h3><p class="finance-overview-value" id="finance-cash">—</p><p>Capital One 360 Checking</p><p id="finance-bank-sync" aria-live="polite"></p><a href="checking.html">Open Checking</a></article>
+   <article><h3>Available Cash</h3><p class="finance-overview-value" id="finance-cash">—</p><p>Estimated available balance from Capital One 360 Checking</p><p id="finance-bank-sync" aria-live="polite"></p><a href="checking.html">Open Checking</a></article>
    <article><h3>Spending This Month</h3><p class="finance-overview-value" id="finance-spending">—</p><p>Cleared checking expenses, excluding transfers and debt payments.</p></article>
    
   </div>
@@ -129,6 +129,19 @@
   return local ? local[2] + '-' + local[1].padStart(2,'0') : '';
  }
 
+ function checkingNumber(value) {
+  return Number(String(value ?? '').replace(/[^0-9.-]/g,'')) || 0;
+ }
+
+ function checkingAvailable(current, rows) {
+  if (current === undefined || current === null || String(current).trim() === '') return null;
+  const pending = rows.filter(row => row[0] && normalized(row[2]) !== 'cash'
+   && !['cleared','void','voided','deleted'].includes(normalized(row[9])));
+  const pendingIn = pending.reduce((total,row) => total + checkingNumber(row[7]),0);
+  const pendingOut = pending.reduce((total,row) => total + checkingNumber(row[8]),0);
+  return checkingNumber(current) + (pendingIn - pendingOut);
+ }
+
  function isCheckingExpense(row, month) {
   const [,date,account,,category,subcategory,,,out,status,,,type] = row;
   return ledgerMonth(date) === month && /capital one|360 checking/i.test(String(account))
@@ -169,12 +182,12 @@
   try {
    const {valueRanges} = await thSheets('/values:batchGet?' + query);
    const settings = Object.fromEntries((valueRanges[0].values || []).filter(row => row.length === 2));
-   const amount = settings['Bank available balance'];
+   const transactions = valueRanges[1].values || [];
+   const amount = checkingAvailable(valueRanges[0].values?.[2]?.[1], transactions);
    const lastSync = new Date(settings['Last successful bank sync'] || '');
-   cash.textContent = amount !== undefined && amount !== '' && Number.isFinite(Number(amount)) ? currency.format(Number(amount)) : '—';
+   cash.textContent = amount === null ? '—' : currency.format(amount);
    sync.textContent = Number.isNaN(lastSync.getTime()) ? 'Bank sync date unavailable' : 'Last bank sync ' + lastSync.toLocaleString('en-US',{timeZone:'America/New_York',timeZoneName:'short'});
    const month = eastern.format(new Date()).slice(0,7);
-   const transactions = valueRanges[1].values || [];
    const total = transactions.filter(row => isCheckingExpense(row, month)).reduce((sum,row) => sum + Number(row[8]), 0);
    spending.textContent = currency.format(total);
   } catch {
