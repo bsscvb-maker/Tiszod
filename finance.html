@@ -20,13 +20,15 @@
 .finance-overview-grid .finance-overview-detail{color:#aebed2;font-size:.78rem;line-height:1.45}
 
 
-.finance-overview-grid .finance-score-card{display:grid;grid-template-rows:2.75rem minmax(2.8rem,auto) 1.15rem;justify-items:center;align-items:center;gap:.55rem;text-align:center;padding-block:1rem}
+.finance-overview-grid .finance-score-card{display:grid;grid-template-rows:2.75rem minmax(2.8rem,auto) minmax(1.15rem,auto);justify-items:center;align-items:center;gap:.55rem;text-align:center;padding-block:1rem}
 .finance-overview-grid .finance-metric-label{font-size:clamp(.88rem,2.6cqi,1.15rem);font-weight:750;letter-spacing:-.015em;line-height:1.15;text-wrap:balance}
 .finance-overview-grid #finance-cash,.finance-overview-grid .finance-cash-label{color:#79e1cc}
 .finance-overview-grid #finance-spending,.finance-overview-grid .finance-spending-label{color:#f7c782}
 .finance-metric-trend{min-height:1.15rem;display:flex;align-items:center;justify-content:center;gap:.4rem;color:#c6d4e6;font-size:.72rem;font-weight:650}
 .finance-metric-trend .finance-score-arrow{width:.95rem;height:.78rem}
 .finance-metric-trend .finance-score-change{gap:.25rem;font-size:.72rem}
+#finance-spending-trend{justify-content:center;flex-wrap:wrap;column-gap:.35rem}
+#finance-spending-comparison{color:#c6d4e6;font-weight:550}
 .finance-score-logo{display:grid;place-items:center;width:min(100%,9rem);height:2.5rem;margin-inline:auto}
 .finance-score-logo img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
 .finance-score-number{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.35rem .55rem;min-height:3.25rem}
@@ -109,7 +111,7 @@
    <article class="finance-score-card">
     <h3 class="finance-metric-label finance-spending-label">Spending This Month</h3>
     <div class="finance-score-number"><output class="finance-overview-value" id="finance-spending" aria-label="Spending This Month">—</output></div>
-    <div class="finance-metric-trend"><span class="finance-score-change" id="finance-spending-trend" hidden><span class="finance-score-arrow" aria-hidden="true"></span><span class="finance-score-points" aria-hidden="true"></span></span></div>
+    <div class="finance-metric-trend"><span class="finance-score-change" id="finance-spending-trend" hidden><span class="finance-score-arrow" aria-hidden="true"></span><span class="finance-score-points" aria-hidden="true"></span><span id="finance-spending-comparison" aria-hidden="true"></span></span></div>
    </article>
    
   </div>
@@ -335,6 +337,10 @@
     timeZone:'America/New_York',month:'short',day:'numeric'
    });
    const period = value => formatDay(value.slice(0,7) + '-01') + '–' + formatDay(value);
+   document.getElementById('finance-spending-comparison').textContent = comparison
+    ? 'vs. ' + formatDay(comparison.previousDay.slice(0,7) + '-01')
+      + (comparison.previousDay.endsWith('-01') ? '' : '–' + Number(comparison.previousDay.slice(-2)))
+    : '';
    showMoneyTrend('spending',comparison?.difference ?? null,
     comparison ? '(' + period(day) + ' vs. ' + period(comparison.previousDay) + ')' : '');
    if (amount === null) showMoneyTrend('cash', null, '');
