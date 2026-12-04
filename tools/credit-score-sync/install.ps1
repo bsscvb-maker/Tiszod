@@ -1,6 +1,8 @@
 [CmdletBinding()]
 param(
-    [datetime]$DailyAt = '07:00',
+    [datetime]$DailyAt = '05:30',
+    [ValidateRange(0,10)]
+    [int]$TestInMinutes = 0,
     [ValidatePattern('^[A-Za-z0-9_-]+$')]
     [string]$WorkbookId = '1uC1tKyX4DnBKXH-4pIz8tm3zAvxdWr6ecrxrwUS9Hts'
 )
@@ -40,8 +42,15 @@ exit `$LASTEXITCODE
 Set-Content -LiteralPath $runner -Value $runnerText -Encoding UTF8
 
 $action = New-ScheduledTaskAction -Execute (Join-Path $PSHOME 'powershell.exe') -Argument ('-NoProfile -File "{0}"' -f $runner)
-$trigger = New-ScheduledTaskTrigger -Daily -At $DailyAt
+$triggers = @(New-ScheduledTaskTrigger -Daily -At $DailyAt)
+if ($TestInMinutes -gt 0) {
+    $testAt = (Get-Date).AddMinutes($TestInMinutes)
+    $triggers += New-ScheduledTaskTrigger -Once -At $testAt
+}
 $principal = New-ScheduledTaskPrincipal -UserId ([System.Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
-Register-ScheduledTask -TaskName 'TisZod Credit Karma Daily Sync' -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
+Register-ScheduledTask -TaskName 'TisZod Credit Karma Daily Sync' -Action $action -Trigger $triggers -Principal $principal -Settings $settings -Force | Out-Null
+if ($TestInMinutes -gt 0) {
+    Write-Host ('One-time scheduler test set for {0} PC time.' -f $testAt.ToString('h:mm:ss tt'))
+}
 Write-Host ('Verified one import and scheduled daily updates at {0} PC time.' -f $DailyAt.ToString('h:mm tt'))
