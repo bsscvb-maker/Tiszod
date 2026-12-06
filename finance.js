@@ -25,12 +25,14 @@ function finMissingDefaults(item,rows=finRows){
  if(!r[12])updates.push([12,finType(r)]);
  return updates;
 }
-const finClassificationPrompted=new Set();
 let finCategoryTestShown=false;
 function finNeedsClassification(category,subcategory){
  return !category.trim()||!subcategory.trim()||subcategory.trim().toLowerCase()==='needs review';
 }
-function finPromptForClassification(){
+function finClassificationItem(){
+ return finRows.slice().reverse().find(({r})=>finNeedsClassification(String(r[4]||''),String(r[5]||'')));
+}
+function finOfferClassificationReview(){
  if(FIN_SAVINGS||$('editor').open)return;
  if(new URL(location.href).searchParams.get('test-category-prompt')==='1'&&!finCategoryTestShown){
   finCategoryTestShown=true;
@@ -44,11 +46,21 @@ function finPromptForClassification(){
   finEditorStatus('Choose a category and subcategory for this test purchase. Cancel to discard it.');
   return;
  }
- const item=finRows.findLast(({r})=>!finClassificationPrompted.has(r[0])&&finNeedsClassification(String(r[4]||''),String(r[5]||'')));
- if(!item)return;
- finClassificationPrompted.add(item.r[0]);
- finOpen(item.sheetRow);
- finEditorStatus('Choose a category and subcategory for this transaction.');
+ let review=$('finance-review-categories');
+ if(!review){
+  review=document.createElement('button');
+  review.id='finance-review-categories';
+  review.type='button';
+  review.textContent='Review uncategorized';
+  review.addEventListener('click',()=>{
+   const item=finClassificationItem();
+   if(!item)return;
+   finOpen(item.sheetRow);
+   finEditorStatus('Choose a category and subcategory for this transaction.');
+  });
+  $('finance-sync-status').before(review);
+ }
+ review.hidden=!finClassificationItem();
 }
 let finAutoFields={};
 function finApplyMerchantDefaults(){
@@ -216,7 +228,7 @@ async function finInit(){
  });
  finRefreshVehicles();
 }
-async function finLoad(data){if(!data)data=await finRequest(finRange('A2:O')+'?valueRenderOption=UNFORMATTED_VALUE');finRows=(data.values||[]).map((r,i)=>({r:r.concat(Array(13).fill('')).slice(0,13),sheetRow:i+2})).filter(x=>x.r[0]&&!['void','voided','deleted'].includes(String(x.r[9]).trim().toLowerCase()));const defaultUpdates=finRows.flatMap(x=>finMissingDefaults(x).map(([col,value])=>({item:x,col,value})));if(defaultUpdates.length){await finRequest('/values:batchUpdate','POST',{valueInputOption:'RAW',data:defaultUpdates.map(x=>({range:"'"+FIN_SHEET+"'!"+String.fromCharCode(65+x.col)+x.item.sheetRow,values:[[x.value]]}))});defaultUpdates.forEach(x=>{x.item.r[x.col]=x.value})}$('categories').innerHTML=[...new Set([...Object.keys(FIN_CATEGORY_OPTIONS),...finRows.map(x=>String(x.r[4]||'').trim()).filter(Boolean)])].sort().map(v=>'<option value="'+fe(v)+'"></option>').join('');finPopulateCategoryPicker();finCategoryOptions();finRender();finPromptForClassification();}
+async function finLoad(data){if(!data)data=await finRequest(finRange('A2:O')+'?valueRenderOption=UNFORMATTED_VALUE');finRows=(data.values||[]).map((r,i)=>({r:r.concat(Array(13).fill('')).slice(0,13),sheetRow:i+2})).filter(x=>x.r[0]&&!['void','voided','deleted'].includes(String(x.r[9]).trim().toLowerCase()));const defaultUpdates=finRows.flatMap(x=>finMissingDefaults(x).map(([col,value])=>({item:x,col,value})));if(defaultUpdates.length){await finRequest('/values:batchUpdate','POST',{valueInputOption:'RAW',data:defaultUpdates.map(x=>({range:"'"+FIN_SHEET+"'!"+String.fromCharCode(65+x.col)+x.item.sheetRow,values:[[x.value]]}))});defaultUpdates.forEach(x=>{x.item.r[x.col]=x.value})}$('categories').innerHTML=[...new Set([...Object.keys(FIN_CATEGORY_OPTIONS),...finRows.map(x=>String(x.r[4]||'').trim()).filter(Boolean)])].sort().map(v=>'<option value="'+fe(v)+'"></option>').join('');finPopulateCategoryPicker();finCategoryOptions();finRender();finOfferClassificationReview();}
 // Cash receipts stay in the transaction register but are outside bank reconciliation.
 const finBankRows=()=>finRows.filter(x=>String(x.r[2]).trim().toLowerCase()!=='cash');
 const finBankPending=rows=>rows.filter(x=>String(x.r[9]).trim().toLowerCase()!=='cleared');
