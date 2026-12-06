@@ -162,7 +162,7 @@ function portalNavBadge(color,glyph){return `<svg viewBox="0 0 32 32" width="100
     });
     nav.append(...extras);
     const style=document.createElement('style');
-    style.textContent='.th-sidebar .th-nav-link{gap:14px;min-height:48px;margin-bottom:3px}.th-sidebar .th-nav-icon{flex:0 0 30px;width:30px;height:30px;overflow:hidden}.th-sidebar .th-bm-icon{font:700 10px/1 Georgia,serif;letter-spacing:-.3px;color:#f0d18d;white-space:nowrap}.th-sidebar .th-plan-icon{background:transparent}.th-sidebar .th-ford-icon{background:transparent!important;border-radius:0!important}.th-sidebar .th-ford-icon:before,.th-sidebar .th-ford-icon:after{content:none!important}.th-sidebar nav{overflow-y:auto;min-height:0;padding-bottom:12px}.th-sidebar .th-nav-label{margin-top:22px}.th-sidebar .th-sidebar-foot{flex-shrink:0}@media(max-width:700px){.th-sidebar nav{overflow-x:auto;overflow-y:visible;padding-bottom:4px}.th-sidebar .th-nav-link{gap:8px;min-height:40px;margin-bottom:0}.th-sidebar .th-nav-icon{display:grid;flex-basis:24px;width:24px;height:24px}.th-sidebar .th-nav-icon svg{width:24px;height:24px}.th-sidebar .th-bm-icon{font-size:8px}}';
+    style.textContent='.th-sidebar .th-nav-link{gap:14px;min-height:48px;margin-bottom:3px}.th-sidebar .th-nav-icon{flex:0 0 30px;width:30px;height:30px;overflow:hidden}.th-sidebar .th-bm-icon{font:700 10px/1 Georgia,serif;letter-spacing:-.3px;color:#f0d18d;white-space:nowrap}.th-sidebar .th-plan-icon{background:transparent}.th-sidebar .th-ford-icon{background:transparent!important;border-radius:0!important}.th-sidebar .th-ford-icon:before,.th-sidebar .th-ford-icon:after{content:none!important}.th-sidebar nav{overflow-y:auto;min-height:0;padding-bottom:12px}.th-sidebar .th-nav-label{margin-top:22px}.th-sidebar .th-sidebar-foot{flex-shrink:0}@media(max-width:767px){.th-sidebar nav{overflow-x:auto;overflow-y:visible;padding-bottom:4px}.th-sidebar .th-nav-link{gap:8px;min-height:40px;margin-bottom:0}.th-sidebar .th-nav-icon{display:grid;flex-basis:24px;width:24px;height:24px}.th-sidebar .th-nav-icon svg{width:24px;height:24px}.th-sidebar .th-bm-icon{font-size:8px}}';
     document.head.append(style);
   }
   const header = document.querySelector('.th-app-topbar');
@@ -411,7 +411,7 @@ document.addEventListener('close',e=>{if(e.target.tagName==='DIALOG')for(const [
  function init(){
  const side=document.querySelector('.th-sidebar'),main=document.querySelector('.th-app-main')||document.querySelector('.th-app > main');
  if(!side||!main||document.querySelector('.th-mobile-bar'))return;
- const media=matchMedia('(max-width:700px)');
+ const media=matchMedia('(max-width:767px)');
  const bar=document.createElement('header');bar.className='th-mobile-bar';
  const header=main.querySelector('.th-app-topbar');
  const title=document.createElement('span');title.className='th-mobile-title';
@@ -453,6 +453,8 @@ document.addEventListener('close',e=>{if(e.target.tagName==='DIALOG')for(const [
  signOut.hidden=!header?.querySelector('.th-sign-out');
  document.body.classList.toggle('th-mobile-menu-open',open);menu.setAttribute('aria-expanded',String(open));
  main.inert=open;bar.inert=open;
+ const dock=document.querySelector('.tz-phone-dock');
+ if(dock)dock.inert=open;
  side.inert=media.matches&&!open;
  if(open){side.setAttribute('role','dialog');side.setAttribute('aria-modal','true');side.setAttribute('aria-label','Navigation menu');close.focus();}
  else{side.removeAttribute('role');side.removeAttribute('aria-modal');side.removeAttribute('aria-label');if(wasOpen&&media.matches&&lastFocus?.isConnected)lastFocus.focus();}
@@ -464,11 +466,13 @@ document.addEventListener('close',e=>{if(e.target.tagName==='DIALOG')for(const [
  if(e.key==='Escape'){e.preventDefault();setOpen(false);}
  if(e.key==='Tab'){const list=[...side.querySelectorAll('a[href],button,input,select,[tabindex="0"]')].filter(x=>!x.disabled&&x.getClientRects().length);const first=list[0],last=list.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}
  });
- media.addEventListener('change',()=>setOpen(false));setOpen(false);
+ media.addEventListener('change',()=>setOpen(false));
+ addEventListener('pageshow',event=>{if(event.persisted)setOpen(false);});
+ setOpen(false);
  document.body.classList.add('th-mobile-shell');
  const style=document.createElement('style');style.textContent=`
  .th-mobile-bar,.th-mobile-shade,.th-mobile-close,.th-mobile-actions{display:none}
- @media(max-width:700px){
+ @media(max-width:767px){
  body[data-th-page] .th-app{display:block!important;min-width:0}
  body[data-th-page] .th-app-main,body[data-th-page] .th-app>main{min-width:0;width:100%;box-sizing:border-box}
  html{scroll-padding-top:calc(72px + env(safe-area-inset-top))}
@@ -518,10 +522,10 @@ document.addEventListener('close',e=>{if(e.target.tagName==='DIALOG')for(const [
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 
-/* Shared phone ergonomics. All layout overrides stop at 700px. */
+/* Shared phone ergonomics. All layout overrides stop at 767px. */
 (()=>{
  const style=document.createElement('style');style.textContent=`
- @media(max-width:700px){
+ @media(max-width:767px){
  body[data-th-page] :is(input,select,textarea){font-size:16px!important;max-width:100%;box-sizing:border-box}
  body[data-th-page] :is(button,input:not([type=checkbox]):not([type=radio]),select){min-height:44px}
  body[data-th-page] :is(input[type=checkbox],input[type=radio]){width:22px;height:22px;flex-shrink:0}
@@ -559,7 +563,7 @@ document.addEventListener('close',e=>{if(e.target.tagName==='DIALOG')for(const [
 (()=>{
  const style=document.createElement('style');
  style.textContent=`
- @media(max-width:700px){
+ @media(max-width:767px){
  body[data-th-page] #categoryView #assetGrid .asset-card{display:grid;grid-template-columns:88px minmax(0,1fr);align-items:center;gap:10px 12px;min-height:0;padding:12px;border-radius:12px}
  body[data-th-page] #categoryView #assetGrid .card-status{position:static;grid-column:1/-1;justify-self:end;margin:0;padding:3px 8px;min-height:36px;font-size:12px}
  body[data-th-page] #categoryView #assetGrid .card-status select{min-height:30px;max-width:150px}
@@ -579,13 +583,13 @@ document.addEventListener('close',e=>{if(e.target.tagName==='DIALOG')for(const [
  body[data-th-page] #categoryView #assetGrid .card-open,body[data-th-page] #categoryView #assetGrid .card-mileage{position:static;grid-column:1/-1;width:100%;min-height:44px;margin:0;padding:10px;font-size:13px;text-align:center}
  body[data-th-page] #categoryView #assetGrid .card-open{grid-column:1/-1}
  }
- @media(max-width:700px){
+ @media(max-width:767px){
   body[data-th-page] dialog[open]{box-sizing:border-box;max-inline-size:calc(100vw - 24px);max-block-size:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}
   body[data-th-page] dialog[open] :is(input,select,textarea){box-sizing:border-box;min-inline-size:0;max-inline-size:100%;font-size:16px}
   body[data-th-page] dialog[open] .complete-grid{grid-template-columns:minmax(0,1fr)}
   body[data-th-page] dialog[open] .complete-grid > *{min-width:0}
  }
- @media(min-width:360px) and (max-width:700px){
+ @media(min-width:360px) and (max-width:767px){
  body[data-th-page] #categoryView #assetGrid .asset-card{grid-template-columns:88px minmax(0,1fr) minmax(0,1fr)}
  body[data-th-page] #categoryView #assetGrid .card-copy>strong{grid-column:2/-1}
  body[data-th-page] #categoryView #assetGrid .card-open{grid-column:1/3;grid-row:auto}
@@ -659,19 +663,18 @@ document.addEventListener('close',e=>{if(e.target.tagName==='DIALOG')for(const [
 
 
 /* Load the iPhone-only finishing styles on every portal module. */
-(()=>{const link=document.createElement('link');link.rel='stylesheet';link.href='iphone-finish.css?v=20261111-full-visual6';document.head.append(link)})();
+(()=>{const link=document.createElement('link');link.rel='stylesheet';link.href='iphone-finish.css?v=20261205-mobile-audit';document.head.append(link)})();
 
 /* TisZod iPhone experience v1: isolated from iPad and desktop. */
 (()=>{
  function boot(){
   if(!document.body.matches('[data-th-page]')||document.querySelector('.tz-phone-dock'))return;
-  const phone=matchMedia('(max-width:700px) and (pointer:coarse)');
   const paths=[
-   ['Home','./','⌂'],['Garage','garage.html','▰'],['Health','medical.html','♡'],['Records','personal-records.html','▣'],['More','#tz-phone-more','☷']
+   ['Home','./','⌂'],['Finance','finance.html','＄'],['Garage','garage.html','▰'],['Health','medical.html','♡'],['Records','personal-records.html','▣'],['More','#tz-phone-more','☷']
   ];
   const dock=document.createElement('nav');dock.className='tz-phone-dock';dock.setAttribute('aria-label','iPhone quick navigation');
   const current=location.pathname.split('/').pop()||'index.html';
-  const groupFor=p=>p==='index.html'?'Home':/garage|vehicle|watercraft|equipment/.test(p)?'Garage':/health|medical/.test(p)?'Health':/personal-record|family|identification|education/.test(p)?'Records':'More';
+  const groupFor=p=>p==='index.html'?'Home':/^(finance|checking|savings|credit-report|capital-one|dollar-bank|way2go|taxes|pay-stubs)/.test(p)?'Finance':/garage|vehicle|watercraft|equipment/.test(p)?'Garage':/health|medical/.test(p)?'Health':/personal-record|family|identification|education/.test(p)?'Records':'More';
   const group=groupFor(current);
   for(const [label,href,glyph] of paths){
    const a=document.createElement('a');a.href=href;a.className='tz-phone-tab'+(group===label?' is-active':'');
@@ -681,13 +684,14 @@ document.addEventListener('close',e=>{if(e.target.tagName==='DIALOG')for(const [
    if(label==='More')a.addEventListener('click',e=>{e.preventDefault();document.querySelector('.th-mobile-menu')?.click()});
    dock.append(a);
   }
+  dock.inert=document.body.classList.contains('th-mobile-menu-open');
   document.body.append(dock);
   const bar=document.querySelector('.th-mobile-bar');
   if(bar){
    const brand=document.createElement('span');brand.className='tz-phone-brand';brand.textContent='TisZod';
    bar.prepend(brand);
    const menu=bar.querySelector('.th-mobile-menu');if(menu){menu.textContent='☰';menu.setAttribute('aria-label','Open all modules')}
-   const title=bar.querySelector('.th-mobile-title');if(title)title.textContent=group==='Home'?'Overview':group;
+   const title=bar.querySelector('.th-mobile-title');if(title)title.textContent=group==='Home'?'Overview':document.title.replace(/^TisZod\s*[·—|:-]\s*/i,'').trim()||title.textContent;
   }
   if(current==='index.html'){
    const main=document.querySelector('main.dashboard');
@@ -708,14 +712,16 @@ document.addEventListener('close',e=>{if(e.target.tagName==='DIALOG')for(const [
   document.body.classList.add('tz-phone-ready');
   const style=document.createElement('style');style.id='tz-phone-style';style.textContent=`
   .tz-phone-dock,.tz-phone-launch,.tz-phone-brand{display:none}
-  @media(max-width:700px) and (pointer:coarse){
+  @media(max-width:767px){
    html,body{max-width:100%;overflow-x:clip}
+   html{scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+   body.th-mobile-menu-open .tz-phone-dock{visibility:hidden}
    body[data-th-page]{--tz-phone-bg:#090f1a;--tz-phone-card:#152235;--tz-phone-accent:#77aaff;background:var(--tz-phone-bg);padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}
    body[data-th-page] .th-mobile-bar{grid-template-columns:auto minmax(0,1fr) auto auto!important;gap:9px!important;min-height:64px!important;padding:9px 14px!important;padding-top:calc(9px + env(safe-area-inset-top))!important;border-bottom:1px solid #263b59!important;background:#0c1625ee!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
    .tz-phone-brand{display:block;font-weight:900;letter-spacing:-.05em;color:#8db7ff;font-size:19px}
    .th-mobile-title{font-size:14px!important;color:#c4d6f0!important}
    .th-mobile-menu{font-size:21px!important;border-radius:13px!important;min-width:46px!important}
-   .tz-phone-dock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;bottom:0;left:0;right:0;z-index:95;padding:9px 6px calc(9px + env(safe-area-inset-bottom));background:#0d1727f5;border-top:1px solid #334766;box-shadow:0 -12px 40px #0008;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+   .tz-phone-dock{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:fixed;bottom:0;left:0;right:0;z-index:95;padding:9px 6px calc(9px + env(safe-area-inset-bottom));background:#0d1727f5;border-top:1px solid #334766;box-shadow:0 -12px 40px #0008;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
    .tz-phone-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:55px;text-decoration:none!important;color:#a8bad4!important;font:600 10px system-ui!important;border-radius:13px}
    .tz-phone-tab-icon{font-size:24px;line-height:1;display:grid;place-items:center;width:45px;height:31px}
    .tz-phone-tab.is-active{color:#e7f1ff!important}
@@ -745,7 +751,8 @@ document.addEventListener('close',e=>{if(e.target.tagName==='DIALOG')for(const [
    .tz-phone-launch-card small{font-size:11px;color:#9eb2ce;line-height:1.3}
    body[data-th-page="home"] .dash-heading{display:none!important}
   }
-  @media(min-width:701px), (pointer:fine){.tz-phone-dock,.tz-phone-launch,.tz-phone-brand{display:none!important}}
+  @media(max-width:380px){body[data-th-page] .th-mobile-bar{grid-template-columns:auto minmax(0,1fr) auto!important}.tz-phone-brand{display:none}}
+  @media(min-width:768px){.tz-phone-dock,.tz-phone-launch,.tz-phone-brand{display:none!important}}
   `;document.head.append(style);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
@@ -762,12 +769,11 @@ function init(){
  const hero=document.createElement('section');hero.className='tz-phone-subpage';
  const eyebrow=document.createElement('div');eyebrow.className='tz-phone-subpage-eyebrow';eyebrow.textContent='TISZOD / PERSONAL COMMAND CENTER';
  const heading=document.createElement('h1');heading.textContent=title;
- const sub=document.createElement('p');sub.textContent='Your '+title.toLowerCase()+' workspace, beautifully organized.';
  const actions=document.createElement('div');actions.className='tz-phone-subpage-actions';
  const back=document.createElement('button');back.type='button';back.textContent='‹ Back';back.onclick=()=>{if(history.length>1)history.back();else location.href='index.html'};
  const home=document.createElement('a');home.href='index.html';home.textContent='⌂ Home';
  const all=document.createElement('button');all.type='button';all.textContent='☷ All modules';all.onclick=()=>document.querySelector('.th-mobile-menu')?.click();
- actions.append(back,home,all);hero.append(eyebrow,heading,sub,actions);main.prepend(hero);
+ actions.append(back,home,all);hero.append(eyebrow,heading,actions);main.prepend(hero);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
