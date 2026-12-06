@@ -9,22 +9,31 @@ let thNeedsDriveConsent=false;
 const thHasScopes=s=>TH_REQUIRED_SCOPES.every(scope=>String(s||'').split(/\s+/).includes(scope));
 let thTokenClient;
 const TH_SESSION_KEY = 'thbudget-session-photos-v1';
-try {
-  const candidates=[localStorage.getItem(TH_SESSION_KEY),sessionStorage.getItem(TH_SESSION_KEY)].map(value=>{try{return JSON.parse(value||'null')}catch{return null}}).filter(Boolean);
-  const saved=candidates.filter(s=>s.expiresAt>Date.now()+30000&&thHasScopes(s.scope)).sort((a,b)=>b.expiresAt-a.expiresAt)[0];
-  if(saved){thToken=saved.token;thExpiresAt=saved.expiresAt;}
-  else {thNeedsDriveConsent=candidates.some(s=>s.expiresAt>Date.now()+30000&&!thHasScopes(s.scope));localStorage.removeItem(TH_SESSION_KEY);sessionStorage.removeItem(TH_SESSION_KEY);}
-} catch (_) {localStorage.removeItem(TH_SESSION_KEY);sessionStorage.removeItem(TH_SESSION_KEY);}
-
-
-function thClearSession() {
-  thToken = '';
-  thExpiresAt=0;
-  localStorage.removeItem(TH_SESSION_KEY);
-  sessionStorage.removeItem(TH_SESSION_KEY);
-  sessionStorage.removeItem('tiszod-vehicle-annual-usage-v1');
+// Safari and embedded browsers can restrict either store independently.
+function thSessionStorage(kind,method,key,value) {
+  try { return window[kind][method](key,value); }
+  catch { return null; }
+}
+const thSessionStores=['localStorage','sessionStorage'];
+const thSessionCandidates=thSessionStores.map(kind=>{
+  try { return JSON.parse(thSessionStorage(kind,'getItem',TH_SESSION_KEY)||'null'); }
+  catch { return null; }
+}).filter(Boolean);
+const thSavedSession=thSessionCandidates.filter(s=>s.expiresAt>Date.now()+30000&&thHasScopes(s.scope)).sort((a,b)=>b.expiresAt-a.expiresAt)[0];
+if(thSavedSession){
+  thToken=thSavedSession.token;
+  thExpiresAt=thSavedSession.expiresAt;
+} else {
+  thNeedsDriveConsent=thSessionCandidates.some(s=>s.expiresAt>Date.now()+30000&&!thHasScopes(s.scope));
+  for(const kind of thSessionStores)thSessionStorage(kind,'removeItem',TH_SESSION_KEY);
 }
 
+function thClearSession() {
+  thToken='';
+  thExpiresAt=0;
+  for(const kind of thSessionStores)thSessionStorage(kind,'removeItem',TH_SESSION_KEY);
+  thSessionStorage('sessionStorage','removeItem','tiszod-vehicle-annual-usage-v1');
+}
 async function thSignOut() {
   // Sign out of the portal without revoking the user's Google consent grant.
   thClearSession();
@@ -122,8 +131,7 @@ function thSignIn() {
       thExpiresAt=Date.now()+Math.max(0,Number(response.expires_in)||3600)*1000;
       thNeedsDriveConsent=false;
       const session = JSON.stringify({token:thToken,expiresAt:thExpiresAt,scope:response.scope});
-      localStorage.setItem(TH_SESSION_KEY, session);
-      sessionStorage.setItem(TH_SESSION_KEY, session);
+      for(const kind of thSessionStores)thSessionStorage(kind,'setItem',TH_SESSION_KEY,session);
       thStatus('Opening your private workbook…');
       try {
         await thLoadWorkspace();
@@ -396,7 +404,7 @@ if(thNeedsDriveConsent && thAuthGate)thStatus('Sign in once to connect Google Dr
 addEventListener('storage',event=>{
  if(event.key!==TH_SESSION_KEY)return;
  let saved;try{saved=JSON.parse(event.newValue||'null')}catch{}
- if(saved?.expiresAt>Date.now()+30000&&thHasScopes(saved.scope)){thToken=saved.token;thExpiresAt=saved.expiresAt;sessionStorage.setItem(TH_SESSION_KEY,event.newValue);window.dispatchEvent(new Event('tiszod-drive-books-connected'));}
+ if(saved?.expiresAt>Date.now()+30000&&thHasScopes(saved.scope)){thToken=saved.token;thExpiresAt=saved.expiresAt;thSessionStorage('sessionStorage','setItem',TH_SESSION_KEY,event.newValue);window.dispatchEvent(new Event('tiszod-drive-books-connected'));}
  else {
   thClearSession();
   if (thAuthGate) {
@@ -406,5 +414,5 @@ addEventListener('storage',event=>{
   }
  }
 });
-if(thNeedsDriveConsent)document.documentElement.classList.remove('th-session-pending');
+if(!thToken)document.documentElement.classList.remove('th-session-pending');
 
