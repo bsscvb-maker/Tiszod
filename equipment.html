@@ -346,6 +346,8 @@ main:has(#categoryView:not([hidden]),#vehicleLoading:not([hidden])) .topline{dis
 #assetView #assetPhoto .asset-photo{display:block;width:100%;height:auto;aspect-ratio:1/1;max-width:100%;max-height:none;object-fit:contain;object-position:center;transform:none;background:transparent;padding:0;box-sizing:border-box}
 @media(max-width:620px){#categoryView #assetGrid .card-photo{flex-basis:42%;width:42%;height:auto}}
 </style>
+<link rel="stylesheet" href="fleet-maintenance-light.css">
+<script src="fleet-maintenance-light.js"></script>
 <script src="card-titles.js?v=20261106" defer></script><link rel="stylesheet" href="fleet-thumbnails.css?v=20261107-fill"><style>
 body[data-th-page] #categoryView #assetGrid .asset-card .card-photo img { object-fit: contain; }
 </style><link rel="stylesheet" href="fleet-schedule.css?v=20261107"><style>
@@ -636,7 +638,7 @@ document.querySelector('#dashboardView h2').textContent=workspaceTitle+' directo
 document.querySelectorAll('.add-vehicle-button').forEach(b=>b.textContent='+ Add '+(workspace==='vehicles'?'vehicle':'item'));
 document.querySelector('#addVehicleTitle').textContent='Add '+(workspace==='vehicles'?'a vehicle':'an item');
 document.querySelector('#saveVehicle').textContent='Save '+(workspace==='vehicles'?'vehicle':'item');
-const mileage=D.vehicles||[];let services=[],schedules={},serviceLoaded=false,serviceLoad=null;
+const mileage=D.vehicles||[];let services=[],schedules={},serviceLoaded=false,serviceLoad=null,serviceStatusFailed=false;
 async function loadServiceDetails(){
  if(serviceLoaded)return;
  serviceLoad ||= thFleetServiceData().then(data=>{services=data.services;schedules=data.schedules;serviceLoaded=true}).finally(()=>{serviceLoad=null});
@@ -889,7 +891,7 @@ function renderCategory(){
   const pressure=garagePressureLabel(specRecord(a).specs);
   const showPressure=pressure||a.tireSize||/cars|trucks|suv|vans|classic|motorcycles|trailers|rvs|tractors|atvs|mini bikes|golf carts|bicycles|scooters/i.test(a.category||'');
   return `<article class="asset-card fleet-card" data-asset="${esc(a.id)}">
-   <header class="fleet-card-head"><strong class="fleet-card-title">${esc(title)}</strong><span class="card-status ${['active','inactive','sold','managed','totaled','repo'].includes(s)?s:''}"><select data-card-status="${esc(a.id)}" aria-label="Status for ${esc(title)}">${[...(s==='repo'?['Repo']:[]),'Active','Inactive','Managed','Sold','Totaled'].map(option=>'<option value="'+option+'"'+(option==='Repo'?' disabled hidden':'')+(clean(a.status)===clean(option)?' selected':'')+'>'+option+'</option>').join('')}</select></span></header>
+   <header class="fleet-card-head"><strong class="fleet-card-title">${esc(title)}</strong><div class="fleet-status-stack"><span class="card-status ${['active','inactive','sold','managed','totaled','repo'].includes(s)?s:''}"><select data-card-status="${esc(a.id)}" aria-label="Status for ${esc(title)}">${[...(s==='repo'?['Repo']:[]),'Active','Inactive','Managed','Sold','Totaled'].map(option=>'<option value="'+option+'"'+(option==='Repo'?' disabled hidden':'')+(clean(a.status)===clean(option)?' selected':'')+'>'+option+'</option>').join('')}</select></span>${window.tiszodMaintenanceLight((scheduleFor(a)?.tasks||[]),task=>dueState(a,task),serviceLoaded,serviceStatusFailed)}</div></header>
    <div class="fleet-card-main">${picture}<div class="card-copy">
     ${String(a.vin||'').trim()?'<span class="card-stat card-vin">'+(workspace==='vehicles'?'VIN':'Serial number')+': <b>'+esc(a.vin)+'</b></span>':''}
     ${workspace==='vehicles'?'<span class="card-stat card-plate">License plate: <b>'+esc(String(a.tag??'').trim()||'Not recorded')+'</b></span>':''}
@@ -1347,6 +1349,7 @@ document.getElementById('deleteAssetButton').addEventListener('click',async()=>{
   await fleetWriteCell('Portal Asset Profiles','I'+a.profileRow,'Deleted');
   a.status='Deleted';assets.splice(assets.indexOf(a),1);
   asset=null;renderCategories();renderCategory();show('categoryView');
+loadServiceDetails().then(()=>renderCategory()).catch(()=>{serviceStatusFailed=true;renderCategory()});
  }catch(error){message.textContent=error.message;button.disabled=false}
 });
 document.getElementById('assetFacts').addEventListener('change',e=>{
