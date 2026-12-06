@@ -1625,7 +1625,6 @@ document.getElementById('deleteAssetButton').addEventListener('click',async()=>{
   await fleetWriteCell('Portal Asset Profiles','I'+a.profileRow,'Deleted');
   a.status='Deleted';assets.splice(assets.indexOf(a),1);
   asset=null;renderCategories();renderCategory();show('categoryView');
-loadServiceDetails().then(()=>renderCategory()).catch(()=>{serviceStatusFailed=true;renderCategory()});
  }catch(error){message.textContent=error.message;button.disabled=false}
 });
 document.getElementById('assetFacts').addEventListener('change',e=>{
@@ -1998,6 +1997,7 @@ category=defaultCategory;
 vehicleQuery=new URLSearchParams(location.search).get('q')?.slice(0,120)||'';
 status=vehicleQuery?'all':'current';
 renderCategory();show('categoryView');
+loadServiceDetails().then(()=>renderCategory()).catch(()=>{serviceStatusFailed=true;renderCategory()});
 const reportLink=new URLSearchParams(location.search),linkedAsset=reportLink.get('asset');
 if(linkedAsset){
  const requested=assets.find(a=>String(a.vin||'').trim().toUpperCase()===linkedAsset||clean([a.year,a.make,a.model].filter(Boolean).join(' '))===linkedAsset);
