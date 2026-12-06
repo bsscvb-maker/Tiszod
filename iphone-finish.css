@@ -1,44 +1,44 @@
 
 /* TisZod dedicated iPhone finishing layer. Never applies to iPad/desktop. */
-@media (max-width:700px) and (pointer:coarse){
+@media (max-width:767px){
  body[data-th-page] { -webkit-text-size-adjust:100%; }
  body[data-th-page] :is(.th-app-main,.th-page-content,main,.portal-section,.medical,.pets-main,.finance-wrap,.garage-collections){min-width:0;max-width:100%;box-sizing:border-box}
  body[data-th-page] :is(h1,h2,h3,p,strong,small,label){overflow-wrap:break-word}
  body[data-th-page] :is(.portal-section-hero,.medical-hero,.garage-heading){padding:20px 16px!important;border-radius:20px!important;margin-bottom:15px!important}
  body[data-th-page] :is(.portal-section-hero h1,.medical-hero h1,.garage-heading h1){font-size:clamp(27px,8vw,36px)!important;line-height:1.12!important}
- body[data-th-page] :is(.portal-section-cards,.tiles,.garage-collections,.secondary,.family-collections){display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:13px!important}
+ body[data-th-page] :is(.portal-section-cards,.tiles,.garage-collections,.secondary,.family-collections):not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:13px!important}
  body[data-th-page] :is(.portal-section-cards .tile,.garage-collections .tile,.secondary .tile){min-width:0!important;min-height:190px!important;border-radius:19px!important}
  body[data-th-page] :is(.tile-content,.portal-section-card-body){padding:17px!important}
  body[data-th-page] .tile-content h2{font-size:22px!important}
- body[data-th-page] .module-search-row{display:flex!important;flex-wrap:wrap!important;gap:8px!important}
+ body[data-th-page] .module-search-row:not([hidden]){display:flex!important;flex-wrap:wrap!important;gap:8px!important}
  body[data-th-page] .module-search-row input{flex:1 1 100%!important;min-width:0!important}
- body[data-th-page] :is(.report-controls,.report-buttons,.report-quick,.report-recall-tools,.report-export){display:flex!important;flex-wrap:wrap!important;gap:9px!important}
+ body[data-th-page] :is(.report-controls,.report-buttons,.report-quick,.report-recall-tools,.report-export):not([hidden]){display:flex!important;flex-wrap:wrap!important;gap:9px!important}
  body[data-th-page] :is(.report-controls,.report-range,.report-summary,.report-preview){max-width:100%!important;min-width:0!important}
  body[data-th-page] :is(.report-table,.table-scroll,.report-work-list){max-width:100%!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch}
  body[data-th-page] .hero{min-height:280px!important;border-radius:20px!important}
  body[data-th-page] .hero-content{padding:20px!important}
  body[data-th-page] .hero h2{font-size:clamp(25px,7vw,34px)!important}
  body[data-th-page="medical"] .medical{padding:14px!important}
- body[data-th-page="medical"] .medical-hero{min-height:0!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:14px!important}
+ body[data-th-page="medical"] .medical-hero:not([hidden]){min-height:0!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:14px!important}
  body[data-th-page="medical"] .medical-hero-art{max-height:170px!important;overflow:hidden!important}
  body[data-th-page="medical"] :is(.medical-apple-layout,.medical-apple-reading-grid,.medical-apple-left,.medical-apple-center,.medical-apple-right){max-width:100%!important;min-width:0!important}
- body[data-th-page="medical"] .medical-apple-layout{display:flex!important;flex-direction:column!important;gap:12px!important}
- body[data-th-page="medical"] :is(.medical-kpis,.medical-apple-reading-grid){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ body[data-th-page="medical"] .medical-apple-layout:not([hidden]){display:flex!important;flex-direction:column!important;gap:12px!important}
+ body[data-th-page="medical"] :is(.medical-kpis,.medical-apple-reading-grid):not([hidden]){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
  body[data-th-page="medical"] :is(.medical-panel,.medical-concept-panel){padding:14px!important;border-radius:17px!important}
- body[data-th-page="medical"] :is(.medical-concept-topnav,.medical-folder-tabs,.medical-filters){display:flex!important;flex-wrap:wrap!important;gap:8px!important;max-width:100%!important}
+ body[data-th-page="medical"] :is(.medical-concept-topnav,.medical-folder-tabs,.medical-filters):not([hidden]){display:flex!important;flex-wrap:wrap!important;gap:8px!important;max-width:100%!important}
  body[data-th-page="medical"] :is(.medical-concept-topnav button,.medical-folder-tabs button){flex:1 1 auto!important}
  body[data-th-page="medical"] :is(.medical-command-stage,.medical-apple-scanner){max-width:100%!important;min-width:0!important}
  body[data-th-page="medical"] :is(.medical-apple-dialog,.medical-injection-dialog){width:calc(100vw - 20px)!important;max-width:calc(100vw - 20px)!important;max-height:calc(100dvh - 36px)!important;overflow:auto!important}
- body[data-th-page="pets"] .pet-tabs{display:flex!important;gap:10px!important;overflow-x:auto!important;scroll-snap-type:x proximity;padding:5px 2px 12px!important}
+ body[data-th-page="pets"] .pet-tabs:not([hidden]){display:flex!important;gap:10px!important;overflow-x:auto!important;scroll-snap-type:x proximity;padding:5px 2px 12px!important}
  body[data-th-page="pets"] .pet-tabs>*{flex-shrink:0!important;scroll-snap-align:start}
- body[data-th-page="pets"] :is(.content-grid,.field-grid,.quick-facts,.medication-fields){display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
- body[data-th-page="pets"] :is(.profile-head,.section-head){display:flex!important;flex-wrap:wrap!important;gap:12px!important}
+ body[data-th-page="pets"] :is(.content-grid,.field-grid,.quick-facts,.medication-fields):not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+ body[data-th-page="pets"] :is(.profile-head,.section-head):not([hidden]){display:flex!important;flex-wrap:wrap!important;gap:12px!important}
  body[data-th-page="pets"] :is(.pet-panel,.info-card,.medication-card){min-width:0!important;max-width:100%!important;padding:15px!important;border-radius:18px!important}
- body[data-th-page="finance"] :is(.finance-collection-cards,.finance-cards){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
- body[data-th-page="finance"] :is(.finance-actions,.finance-tabs,.panel-head){display:flex!important;flex-wrap:wrap!important;gap:9px!important}
+ body[data-th-page="finance"] :is(.finance-collection-cards,.finance-cards):not([hidden]){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ body[data-th-page="finance"] :is(.finance-actions,.finance-tabs,.panel-head):not([hidden]){display:flex!important;flex-wrap:wrap!important;gap:9px!important}
  body[data-th-page="finance"] :is(.finance-panel,.finance-wrap){padding:14px!important;min-width:0!important}
  body[data-th-page="finance"] .table-scroll{max-width:100%!important;overflow-x:auto!important}
- body[data-th-page="finance"] :is(.form-grid,.finance-form-grid){display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+ body[data-th-page="finance"] :is(.form-grid,.finance-form-grid):not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr)!important}
  body[data-th-page="finance"] #editor{width:calc(100vw - 20px)!important;max-height:calc(100dvh - 32px)!important;padding:16px!important}
  body[data-th-page] :is(.th-module-grid,.portal-section-cards) img{max-width:100%}
  body[data-th-page] :is(.th-module-card,.portal-section-cards .tile){transition:transform .12s ease}
@@ -47,7 +47,7 @@
  body[data-th-page] :is(.module-search-results,.th-search-results){max-height:55dvh!important;overflow-y:auto!important}
  body[data-th-page] :is(.legal-view,.pet-reminder-dialog,.report-defer-dialog){max-width:calc(100vw - 20px)!important;max-height:calc(100dvh - 32px)!important;overflow:auto!important}
 }
-@media (max-width:380px) and (pointer:coarse){
+@media (max-width:380px){
  body[data-th-page] .tz-phone-tab{font-size:9px!important}
  body[data-th-page] .tz-phone-tab-icon{width:37px}
  body[data-th-page="medical"] .medical-kpis{grid-template-columns:minmax(0,1fr)!important}
@@ -58,7 +58,7 @@
 
 
 /* WOW visual pass: cinematic, tactile iPhone design language */
-@media(max-width:700px) and (pointer:coarse){
+@media(max-width:767px){
  body[data-th-page]{
   --tz-electric:#7db6ff;--tz-cyan:#62d9e9;--tz-edge:rgba(144,188,255,.22);
   background:radial-gradient(ellipse 105% 440px at 55% -130px,#254f83 0%,#111e33 52%,#090f1a 100%) fixed!important;
@@ -159,7 +159,7 @@
  body[data-th-page] :is(button,.action,.text-link){-webkit-tap-highlight-color:transparent}
  body[data-th-page] :is(button,a,input,select,textarea):focus-visible{outline:3px solid #8de6ff!important;outline-offset:3px!important}
 }
-@media(max-width:700px) and (pointer:coarse) and (prefers-reduced-motion:no-preference){
+@media(max-width:767px) and (prefers-reduced-motion:no-preference){
  .tz-phone-welcome{animation:tz-welcome-in .5s ease-out both}
  .tz-phone-launch-card{animation:tz-card-in .45s ease-out both}
  .tz-phone-launch-card:nth-child(2){animation-delay:.05s}
@@ -172,7 +172,7 @@
 }
 
 /* Universal premium iPhone treatment for every module and nested subpage. */
-@media(max-width:700px) and (pointer:coarse){
+@media(max-width:767px){
  body[data-th-page] :is(.th-page-content,.dashboard,.admin-main,.finance-wrap,.medical,.pets-main,.portal-section,main:not(.th-app-main)){max-width:100%;min-width:0}
  body[data-th-page] :is(.card,.panel,.tile,.info-card,.record-card,.vehicle-card,.account-card,.finance-card,.document-card,.legal-file,.folder-card,.investment-card,.credit-card,.history-card,.module-card,.bk-card,.th-module-card){
   border-radius:19px!important;border-color:rgba(145,194,255,.25)!important;
@@ -213,8 +213,8 @@
  body[data-th-page] .th-page-content{padding-bottom:calc(35px + env(safe-area-inset-bottom))!important}
 }
 
-@media(max-width:700px) and (pointer:coarse){
- body[data-th-page] .tz-phone-subpage{display:block;position:relative;isolation:isolate;overflow:hidden;margin:12px 0 18px!important;padding:24px 19px 18px!important;border-radius:24px;border:1px solid rgba(143,204,255,.43);background:radial-gradient(circle at 95% 0%,rgba(97,190,255,.35),transparent 52%),linear-gradient(125deg,#224b79,#142b48 55%,#0c1c31);box-shadow:0 17px 34px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.12);color:#edf6ff}
+@media(max-width:767px){
+ body[data-th-page] .tz-phone-subpage:not([hidden]){display:block;position:relative;isolation:isolate;overflow:hidden;margin:12px 0 18px!important;padding:24px 19px 18px!important;border-radius:24px;border:1px solid rgba(143,204,255,.43);background:radial-gradient(circle at 95% 0%,rgba(97,190,255,.35),transparent 52%),linear-gradient(125deg,#224b79,#142b48 55%,#0c1c31);box-shadow:0 17px 34px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.12);color:#edf6ff}
  .tz-phone-subpage:before{content:"";position:absolute;z-index:-1;width:180px;height:180px;right:-50px;top:-55px;border:1px solid #b5ddff33;border-radius:50%;box-shadow:0 0 0 24px #90c9ff0c,0 0 0 49px #90c9ff08}
  .tz-phone-subpage-eyebrow{font:800 10px system-ui;letter-spacing:.14em;color:#9ed5ff}
  .tz-phone-subpage h1{font:800 clamp(28px,8vw,37px)/1.12 system-ui!important;letter-spacing:-.05em!important;color:#fff!important;margin:12px 0 8px!important}
@@ -222,10 +222,10 @@
  .tz-phone-subpage-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
  .tz-phone-subpage-actions :is(button,a){display:flex;align-items:center;justify-content:center;min-height:43px!important;padding:8px 5px!important;border-radius:12px!important;border:1px solid #79b3f155!important;background:#122d4b!important;color:#e8f4ff!important;font:700 12px system-ui!important;text-decoration:none!important;white-space:nowrap;box-shadow:inset 0 1px #ffffff13}
 }
-@media(min-width:701px),(pointer:fine){.tz-phone-subpage{display:none!important}}
+@media(min-width:768px){.tz-phone-subpage{display:none!important}}
 
 /* iPhone-wide visual refinement v20261111: excludes the approved Garage design. */
-@media(max-width:700px) and (pointer:coarse){
+@media(max-width:767px){
  body[data-th-page]:not([data-th-page="garage"]){--tz-glow:rgba(93,173,255,.19);--tz-stroke:rgba(149,197,255,.25)}
  body[data-th-page]:not([data-th-page="garage"]) :is(.th-page-content,.portal-section,.finance-wrap,.medical,.admin-main){min-width:0}
  body[data-th-page]:not([data-th-page="garage"]) :is(.portal-section-hero,.page-hero,.dash-heading,.finance-head,.admin-hero){
@@ -247,9 +247,30 @@
  body[data-th-page]:not([data-th-page="garage"]) :is(.th-module-card img,.portal-section-cards .tile img){object-fit:cover}
  body[data-th-page]:not([data-th-page="garage"]) :is(dialog,.modal,.dialog){border-radius:20px!important}
 }
-@media(max-width:380px) and (pointer:coarse){
+@media(max-width:380px){
  body[data-th-page]:not([data-th-page="garage"]) :is(.portal-section-hero,.page-hero,.dash-heading){padding-inline:15px!important}
 }
 @media(prefers-reduced-motion:reduce){
  body[data-th-page]:not([data-th-page="garage"]) :is(.th-module-card,.portal-section-cards .tile,.folder-card,.record-card,.document-card){transition:none!important}
+}
+
+@media (max-width:1024px){
+ body[data-th-page] :is(.table-wrap,.table-scroll,.history-table-wrap,.bk-table-wrap,.credit-table-wrap){
+  min-inline-size:0;max-inline-size:100%;overflow-x:auto;overscroll-behavior-x:contain;
+ }
+ body[data-th-page] :is(.finance-actions,.panel-head,.vehicle-workspace-actions,.document-actions){
+  flex-wrap:wrap;min-inline-size:0;max-inline-size:100%;
+ }
+ body[data-th-page] dialog[open]{
+  box-sizing:border-box;max-inline-size:calc(100vw - 24px);
+  max-block-size:calc(100vh - 24px);max-block-size:calc(100dvh - 24px);overflow:auto;
+ }
+}
+@media (max-width:767px), (max-height:500px){
+ #th-auth:not([hidden]){
+  box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;align-items:safe center;
+  padding: max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+ }
+ #th-auth .th-auth-card{box-sizing:border-box;max-inline-size:100%;min-inline-size:0;padding:clamp(16px,5vw,32px)}
+ #th-auth #th-sign-in{min-block-size:44px;font-size:16px}
 }
