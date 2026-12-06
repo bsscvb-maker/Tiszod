@@ -218,6 +218,11 @@ function portalNavBadge(color,glyph){return `<svg viewBox="0 0 32 32" width="100
   }
   const style=document.createElement('style');style.textContent=`.th-dialog-navigation.th-browser-controls{margin:0 0 12px}.th-browser-controls{display:flex;align-items:center;gap:5px;flex:none;margin:0 16px}.th-browser-controls button{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;min-width:36px;padding:7px;margin:0;border:1px solid #53677f;border-radius:8px;background:#172b45;color:#eef5ff;cursor:pointer}.th-browser-controls svg{width:20px;height:20px}.th-browser-controls button:hover:not(:disabled){background:#25477d;border-color:#8cc9ff}.th-browser-controls button:disabled{opacity:.32;cursor:default}.th-browser-controls button:focus-visible{outline:3px solid #8cc9ff;outline-offset:3px}.th-navigation-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid #35465a;margin-bottom:24px}.th-navigation-header strong,.th-navigation-header small{display:block}.th-navigation-header small{font-size:12px;color:#a9b8ca}@media(max-width:900px){.th-app-topbar{height:auto;min-height:76px;flex-wrap:wrap;gap:12px;padding-top:12px;padding-bottom:12px}.th-browser-controls{order:3;flex-basis:100%;margin:0}.th-account{margin-left:auto}}`;document.head.append(style);
   const key='th-navigation-next',maxKey='th-navigation-max';
+  const navigationState={
+    getItem(key){try{return sessionStorage.getItem(key)}catch{return null}},
+    setItem(key,value){try{sessionStorage.setItem(key,value)}catch{}},
+    removeItem(key){try{sessionStorage.removeItem(key)}catch{}}
+  };
   const viewControls=()=>[...document.querySelectorAll('input[type=search][id],select[id],.history-filters input[type=date][id]')].filter(e=>!e.closest('form,dialog,.th-module-search,#th-auth'));
   const controlValues=()=>Object.fromEntries(viewControls().map(e=>[e.id,e.value]));
   function setControls(values){for(const [id,value]of Object.entries(values||{})){const el=document.getElementById(id);if(el&&!el.closest('form,dialog'))el.value=value}}
@@ -254,19 +259,19 @@ function portalNavBadge(color,glyph){return `<svg viewBox="0 0 32 32" width="100
   function push(state,url){
     const index=(current()?.index||0)+1;
     history.pushState({...state,thNav:{index,view:capture()}},'',url);
-    sessionStorage.setItem(maxKey,index);
+    navigationState.setItem(maxKey,index);
     update();
   }
   const canGoBack=()=>window.navigation?navigation.canGoBack:(current()?.index||0)>0;
   function update(){
     const canBack=canGoBack()||Boolean(parentPage);
-    const canForward=window.navigation?navigation.canGoForward:current()?.index<Number(sessionStorage.getItem(maxKey)||0);
+    const canForward=window.navigation?navigation.canGoForward:current()?.index<Number(navigationState.getItem(maxKey)||0);
     for(const button of document.querySelectorAll('.th-browser-controls [data-th-navigate="back"]'))button.disabled=!canBack;
     for(const button of document.querySelectorAll('.th-browser-controls [data-th-navigate="forward"]'))button.disabled=!canForward;
   }
   function replace(view=capture()){history.replaceState({...history.state,thNav:{index:current()?.index||0,view,awaitingQuery:!dataReady&&current()?.awaitingQuery}},'');}
   function record(before){const after=capture();const comparable=s=>JSON.stringify({...s,scroll:0});if(comparable(before)===comparable(after))return;replace(before);push(history.state,location.href);}
-  function init(){const prior=current();if(prior){ready=true;if(dataReady||typeof window.thStart!=='function')restore(prior.view);}else{const index=Number(sessionStorage.getItem(key)||0);sessionStorage.removeItem(key);history.replaceState({...history.state,thNav:{index,view:capture(),awaitingQuery:typeof window.thStart==='function'&&(Boolean(financeHome)||new URLSearchParams(location.search).has('q'))}},'');sessionStorage.setItem(maxKey,index);ready=true;}update();}
+  function init(){const prior=current();if(prior){ready=true;if(dataReady||typeof window.thStart!=='function')restore(prior.view);}else{const index=Number(navigationState.getItem(key)||0);navigationState.removeItem(key);history.replaceState({...history.state,thNav:{index,view:capture(),awaitingQuery:typeof window.thStart==='function'&&(Boolean(financeHome)||new URLSearchParams(location.search).has('q'))}},'');navigationState.setItem(maxKey,index);ready=true;}update();}
   let inputTimer, clickTimer;
   function clearPendingHistory(){
     clearTimeout(inputTimer);
@@ -283,7 +288,7 @@ function portalNavBadge(color,glyph){return `<svg viewBox="0 0 32 32" width="100
     else if(action==='refresh'){replace();location.reload();}
     else if(action==='home'&&!atPortalHome()){
       replace();
-      sessionStorage.setItem(key,(current()?.index||0)+1);
+      navigationState.setItem(key,(current()?.index||0)+1);
       location.assign(portalHome);
     }
   });
@@ -297,7 +302,7 @@ function portalNavBadge(color,glyph){return `<svg viewBox="0 0 32 32" width="100
     if(!ready||restoring||e.target.closest('.th-browser-controls,.th-mobile-menu,.th-mobile-close,.th-mobile-shade,[data-th-drive-id],#legal-view-close,#legal-view-back'))return;
     if(e.target.closest('#identity-refresh,#education-refresh,#tax-refresh,#history-refresh'))replace();
     const link=e.target.closest('a[href]');
-    if(link&&!link.target&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){const url=new URL(link.href);if(url.origin===location.origin&&url.pathname.startsWith(new URL('./',location.href).pathname)&&(url.pathname!==location.pathname||url.search!==location.search||!url.hash)){clearPendingHistory();replace();sessionStorage.setItem(key,(current()?.index||0)+1);return;}}
+    if(link&&!link.target&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){const url=new URL(link.href);if(url.origin===location.origin&&url.pathname.startsWith(new URL('./',location.href).pathname)&&(url.pathname!==location.pathname||url.search!==location.search||!url.hash)){clearPendingHistory();replace();navigationState.setItem(key,(current()?.index||0)+1);return;}}
     if(financeHome)return;
     if(document.body.dataset.thPage==='home-library' && e.target.closest('#library-results,#manual-breadcrumb,.library-card,.library-breadcrumb,.library-tabs'))return;
     if(e.target.closest('form,#th-auth,.th-module-search,.sidebar-order-open,.sidebar-drag-handle'))return;
