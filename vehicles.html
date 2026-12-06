@@ -347,7 +347,7 @@ main:has(#categoryView:not([hidden]),#vehicleLoading:not([hidden])) .topline{dis
 @media(max-width:620px){#categoryView #assetGrid .card-photo{flex-basis:42%;width:42%;height:auto}}
 </style>
 <link rel="stylesheet" href="fleet-maintenance-light.css?v=2">
-<script src="fleet-maintenance-light.js?v=2"></script>
+<script src="fleet-maintenance-light.js?v=3"></script>
 <script src="card-titles.js?v=20261106" defer></script><link rel="stylesheet" href="fleet-thumbnails.css?v=20261107-fill"><link rel="stylesheet" href="fleet-schedule.css?v=20261107"><style>
 #assetGrid .card-oil{margin:12px 0;padding:10px;border:1px solid #8cadd0;border-radius:8px;background:#102a49;color:#e0eafb;font-size:12px;line-height:1.4}
 #assetGrid .card-oil b{color:#fff}#assetGrid .card-oil .oil-value{color:#ffdc85}
@@ -1125,7 +1125,7 @@ function renderCategory(){
   const pressure=garagePressureLabel(specRecord(a).specs);
   const showPressure=pressure||a.tireSize||/cars|trucks|suv|vans|classic|motorcycles|trailers|rvs|tractors|atvs|mini bikes|golf carts|bicycles|scooters/i.test(a.category||'');
   return `<article class="asset-card fleet-card" data-asset="${esc(a.id)}">
-   <header class="fleet-card-head"><strong class="fleet-card-title">${esc(title)}</strong><div class="fleet-status-stack"><span class="card-status ${['active','inactive','sold','managed','totaled','repo'].includes(s)?s:''}"><select data-card-status="${esc(a.id)}" aria-label="Status for ${esc(title)}">${[...(s==='repo'?['Repo']:[]),'Active','Inactive','Managed','Sold','Totaled'].map(option=>'<option value="'+option+'"'+(option==='Repo'?' disabled hidden':'')+(clean(a.status)===clean(option)?' selected':'')+'>'+option+'</option>').join('')}</select></span>${window.tiszodMaintenanceLight(scheduledTasksFor(a).filter(task=>!complianceKind(task.task)),task=>dueState(a,task),serviceLoaded,serviceStatusFailed)}</div></header>
+   <header class="fleet-card-head"><strong class="fleet-card-title">${esc(title)}</strong><div class="fleet-status-stack"><span class="card-status ${['active','inactive','sold','managed','totaled','repo'].includes(s)?s:''}"><select data-card-status="${esc(a.id)}" aria-label="Status for ${esc(title)}">${[...(s==='repo'?['Repo']:[]),'Active','Inactive','Managed','Sold','Totaled'].map(option=>'<option value="'+option+'"'+(option==='Repo'?' disabled hidden':'')+(clean(a.status)===clean(option)?' selected':'')+'>'+option+'</option>').join('')}</select></span>${window.tiszodMaintenanceLight(scheduledTasksFor(a).filter(task=>complianceKind(task.task)!=='registration'),task=>maintenanceLightState(a,task),serviceLoaded,serviceStatusFailed)}</div></header>
    <div class="fleet-card-main">${picture}<div class="card-copy">
     ${String(a.vin||'').trim()?'<span class="card-stat card-vin">'+(workspace==='vehicles'?'VIN':'Serial number')+': <b>'+esc(a.vin)+'</b></span>':''}
     ${workspace==='vehicles'?'<span class="card-stat card-plate">License plate: <b>'+esc(String(a.tag??'').trim()||'Not recorded')+'</b></span>':''}
@@ -1305,6 +1305,11 @@ function dueState(a,task,windowDays=30){
  const due=days!==null&&days<=0||remaining!==null&&remaining<=0;
  const soon=!due&&(days!==null&&days<=windowDays||remaining!==null&&remaining<= (usesHours(a)?20:500));
  return {due,soon,days,remaining,tone:fleetDueTone(days,remaining,usesHours(a)?20:500),reason:[days!==null?(days<0?Math.abs(days)+' days past due':days===0?'due today':'due in '+days+' days'):'',remaining!==null?(remaining<0?'reading passed':remaining===0?'due at current reading':'in '+cardNumber(remaining)+' '+(usesHours(a)?'hours':'miles')):''].filter(Boolean).join(' · ')||'No next due date or reading'};
+}
+function maintenanceLightState(a,task){
+ const state=dueState(a,task);
+ const upcomingInspection=complianceKind(task.task)==='inspection'&&state.days>0&&state.days<=30;
+ return {...state,upcomingInspection};
 }
 function dueItems(a){
  if(!['active','managed'].includes(clean(a.status)))return [];
