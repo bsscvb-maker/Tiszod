@@ -1,25 +1,45 @@
+function escapeMaintenanceText(value) {
+  const entities = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'};
+  return String(value ?? '').replace(/[&<>"']/g, character => entities[character]);
+}
+
 window.tiszodMaintenanceLight = function (tasks, dueState, loaded, failed) {
-  let signal = 'off';
-  let label = failed ? 'Service status unavailable' : 'Loading service status';
+  const overdue = [];
+  const due = [];
   if (loaded) {
-    signal = 'green';
-    label = 'No maintenance due';
     for (const task of tasks) {
-      const {days, remaining} = dueState(task);
+      const {days, remaining, reason} = dueState(task);
       if ((days !== null && days < 0) || (remaining !== null && remaining < 0)) {
-        signal = 'red';
-        label = 'Maintenance overdue';
-        break;
-      }
-      if (days === 0 || remaining === 0) {
-        signal = 'yellow';
-        label = 'Maintenance due';
+        overdue.push({name: task.task, reason});
+      } else if (days === 0 || remaining === 0) {
+        due.push({name: task.task, reason});
       }
     }
   }
-  return '<span class="fleet-maintenance-light" data-signal="' + signal + '">' +
+
+  let signal = 'off';
+  let label = failed ? 'Service status unavailable' : 'Loading service status';
+  if (loaded) {
+    signal = overdue.length ? 'red' : due.length ? 'yellow' : 'green';
+    label = overdue.length ? 'Maintenance overdue' : due.length ? 'Maintenance due' : 'No maintenance due';
+  }
+
+  const indicator = '<span class="fleet-maintenance-light" data-signal="' + signal + '">' +
     '<span>' + label + '</span><span class="fleet-signal-housing" aria-hidden="true">' +
     '<i class="fleet-signal-lens fleet-signal-red"></i>' +
     '<i class="fleet-signal-lens fleet-signal-yellow"></i>' +
     '<i class="fleet-signal-lens fleet-signal-green"></i></span></span>';
+  if (!overdue.length && !due.length) return indicator;
+
+  function section(heading, items) {
+    if (!items.length) return '';
+    return '<div class="fleet-maintenance-group">' + heading + '</div><ul>' +
+      items.map(({name, reason}) => '<li>' + escapeMaintenanceText(name) +
+        '<span>' + escapeMaintenanceText(reason) + '</span></li>').join('') + '</ul>';
+  }
+
+  return '<div class="fleet-maintenance-popover">' +
+    '<details><summary aria-label="' + label + '. Show service items">' + indicator +
+    '</summary></details><div class="fleet-maintenance-panel">' +
+    section('Overdue', overdue) + section('Due now', due) + '</div></div>';
 };

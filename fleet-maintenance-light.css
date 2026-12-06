@@ -55,3 +55,76 @@ body[data-th-page] #categoryView #assetGrid .fleet-status-stack .card-status {
 body[data-th-page] #categoryView #assetGrid .fleet-card-head:has(.fleet-status-stack) {
   flex-wrap: nowrap !important;
 }
+
+.fleet-maintenance-popover {
+  position: relative;
+}
+
+.fleet-maintenance-popover summary {
+  display: block;
+  list-style: none;
+  cursor: pointer;
+  border-radius: 5px;
+}
+
+.fleet-maintenance-popover summary::-webkit-details-marker {
+  display: none;
+}
+
+.fleet-maintenance-popover summary:focus-visible {
+  outline: 2px solid #a8d5ff;
+  outline-offset: 4px;
+}
+
+.fleet-maintenance-panel {
+  display: none;
+  position: absolute;
+  inset: 100% 0 auto auto;
+  z-index: 8;
+  box-sizing: border-box;
+  width: min(290px, calc(100vw - 72px));
+  max-height: 45vh;
+  overflow: auto;
+  padding: 12px 14px;
+  border: 1px solid #657e9b;
+  border-radius: 8px;
+  background: #111e30;
+  box-shadow: 0 8px 24px #0009;
+  color: #f1f6ff;
+  font: 500 13px/1.45 system-ui, sans-serif;
+  text-align: left;
+}
+
+.fleet-maintenance-popover details[open] + .fleet-maintenance-panel {
+  display: block;
+}
+
+@media (hover: hover) {
+  .fleet-maintenance-popover:hover .fleet-maintenance-panel {
+    display: block;
+  }
+}
+
+.fleet-maintenance-group {
+  color: #ffd48a;
+  font-weight: 700;
+}
+
+.fleet-maintenance-panel ul {
+  margin: 4px 0 10px;
+  padding-inline-start: 18px;
+}
+
+.fleet-maintenance-panel ul:last-child {
+  margin-bottom: 0;
+}
+
+.fleet-maintenance-panel li + li {
+  margin-top: 6px;
+}
+
+.fleet-maintenance-panel li span {
+  display: block;
+  color: #c1d1e6;
+  font-size: 12px;
+}
