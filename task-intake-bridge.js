@@ -24,14 +24,16 @@
    if(!row?.[1])return null;
    try{return JSON.parse(row[1]);}catch{throw Error('This saved email preview could not be read.');}
   },
-  async update(id,{status,due,priority,category,reviewChoice,company}) {
+  async update(id,{status,due,priority,category,reviewChoice,company,title}) {
    if(status!==undefined&&!['Needs review','Open','Done','Dismissed'].includes(status))throw Error('Choose a valid status.');
    if(due!==undefined&&due!==''&&!/^\d{4}-\d{2}-\d{2}$/.test(due))throw Error('Choose a valid date.');
    if(priority!==undefined&&!['High','Medium','Low'].includes(priority))throw Error('Choose a priority.');
    if(category!==undefined&&(typeof category!=='string'||category.length>200))throw Error('Choose a valid category.');
+   if(title!==undefined&&(typeof title!=='string'||!title.trim()))throw Error('Enter a task title.');
    const rows=await read(),index=rows.findIndex(row=>row[0]===id);
    if(index<0)throw Error('Task is no longer available. Refresh and try again.');
    const row=index+2,data=[];
+   if(title!==undefined)data.push({range:tab+'C'+row,values:[[title.trim()]]});
    if(status!==undefined)data.push({range:tab+'G'+row,values:[[status]]});
    if(reviewChoice!==undefined)data.push({range:tab+'M'+row,values:[[reviewChoice]]});
    if(company!==undefined)data.push({range:tab+'N'+row,values:[[company]]});
