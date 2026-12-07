@@ -6,7 +6,6 @@
   const priorityLabels = { tier1: 'High', tier2: 'Medium', tier3: 'Low' };
   const intakePriorities = { High: 'tier1', Medium: 'tier2', Low: 'tier3' };
   const sharedStates = { ready: 'Not started', working: 'In progress', waiting: 'Waiting', done: 'Completed' };
-  const intakeStates = ['Needs review', 'Open', 'Done', 'Dismissed'];
   let scope = 'active';
   let intake = [];
   let intakeError = '';
@@ -390,6 +389,12 @@
       body.append(updates);
     }
     if (item.task) {
+      const links = meta(item.task).links;
+      if (links?.length) body.append(...links.map(link => sourceDetails({ link, source: 'Task attachment' })));
+    } else if (!emailSource(item)) {
+      body.append(sourceDetails(item));
+    }
+    if (item.task) {
       const edit = make('button', 'Edit task');
       edit.onclick = () => { get('workDetails').close(); open(item.task); };
       const addNote = make('button', 'Add note');
@@ -402,11 +407,6 @@
       titleInput.value = item.title;
       titleInput.required = true;
       titleLabel.append(titleInput);
-      const label = make('label', 'Status ');
-      const select = document.createElement('select');
-      intakeStates.forEach(state => select.add(new Option(state)));
-      select.value = item.status;
-      label.append(select);
       const dueLabel = make('label', 'Due date ');
       const due = document.createElement('input');
       due.type = 'date';
@@ -418,6 +418,7 @@
       priority.value = priorityLabels[item.priority] || 'Medium';
       priorityLabel.append(priority);
       const save = make('button', 'Save changes');
+      save.type = 'button';
       const feedback = make('p', '', 'work-edit-feedback');
       feedback.setAttribute('role', 'status');
       save.onclick = async () => {
@@ -427,49 +428,28 @@
           titleInput.focus();
           return;
         }
-        const status = select.value === item.status ? undefined : select.value;
         const adjustments = {
           title: title === item.title ? undefined : title,
           due: due.value === (item.due || '') ? undefined : due.value,
-          priority: priority.value === (priorityLabels[item.priority] || 'Medium') ? undefined : priority.value,
-          reviewChoice: status === 'Needs review' ? 'Needs review' : status === 'Open' ? 'Accepted' : undefined
+          priority: priority.value === (priorityLabels[item.priority] || 'Medium') ? undefined : priority.value
         };
-        if (status === undefined && Object.values(adjustments).every(value => value === undefined)) {
+        if (Object.values(adjustments).every(value => value === undefined)) {
           get('workDetails').close();
           return;
         }
         save.disabled = true;
-        if (await saveIntake(item, status, adjustments)) {
+        if (await saveIntake(item, undefined, adjustments)) {
+          const notice = get('workFeedback');
+          notice.dataset.tone = 'success';
+          notice.textContent = 'Task changes saved.';
+          notice.hidden = false;
           get('workDetails').close();
         } else {
           feedback.textContent = get('workFeedback').textContent;
           save.disabled = false;
         }
       };
-      body.prepend(titleLabel);
-      body.append(label, dueLabel, priorityLabel, save, feedback);
-    }
-    const complete = make('button', item.complete ? 'Reopen task' : 'Mark complete', 'work-complete');
-    complete.type = 'button';
-    complete.disabled = item.task ? busy || !ready : !service() || intakeLoading;
-    const actions = make('div', '', 'work-detail-actions');
-    const completionFeedback = make('p', '');
-    completionFeedback.setAttribute('role', 'status');
-    complete.onclick = async () => {
-      complete.disabled = true;
-      if (await completeItem(item)) get('workDetails').close();
-      else {
-        completionFeedback.textContent = get('workFeedback').textContent;
-        complete.disabled = false;
-      }
-    };
-    actions.append(complete, completionFeedback);
-    body.append(actions);
-    if (item.task) {
-      const links = meta(item.task).links;
-      if (links?.length) body.append(...links.map(link => sourceDetails({ link, source: 'Task attachment' })));
-    } else if (!emailSource(item)) {
-      body.append(sourceDetails(item));
+      body.append(make('h3', 'Update task'), titleLabel, dueLabel, priorityLabel, save, feedback);
     }
     const dialog = get('workDetails');
     if (!dialog.open) dialog.showModal();
