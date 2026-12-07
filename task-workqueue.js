@@ -347,6 +347,7 @@
       await service().update(item.id, { status, ...adjustments });
       const saved = (await service().read()).find(row => row[0] === item.id);
       if (!saved || (status !== undefined && saved[6] !== status)
+        || (adjustments.title !== undefined && saved[2] !== adjustments.title)
         || (adjustments.due !== undefined && (saved[4] || '') !== adjustments.due)
         || (adjustments.priority && saved[8] !== adjustments.priority)
         || (adjustments.category !== undefined && (saved[11] || '') !== adjustments.category)
@@ -354,6 +355,7 @@
         || (adjustments.company !== undefined && saved[13] !== adjustments.company)) {
         throw new Error('The change could not be verified. Refresh and try again.');
       }
+      if (adjustments.title !== undefined) item.title = adjustments.title;
       if (adjustments.due !== undefined) item.due = adjustments.due;
       if (adjustments.priority) item.priority = intakePriorities[adjustments.priority];
       if (adjustments.category !== undefined) item.project = adjustments.category;
@@ -394,6 +396,12 @@
       addNote.onclick = () => { get('workDetails').close(); openNote(item.task); };
       body.append(edit, addNote);
     } else {
+      const titleLabel = make('label', 'Task title ');
+      const titleInput = document.createElement('input');
+      titleInput.type = 'text';
+      titleInput.value = item.title;
+      titleInput.required = true;
+      titleLabel.append(titleInput);
       const label = make('label', 'Status ');
       const select = document.createElement('select');
       intakeStates.forEach(state => select.add(new Option(state)));
@@ -413,14 +421,32 @@
       const feedback = make('p', '', 'work-edit-feedback');
       feedback.setAttribute('role', 'status');
       save.onclick = async () => {
+        const title = titleInput.value.trim();
+        if (!title) {
+          feedback.textContent = 'Enter a task title.';
+          titleInput.focus();
+          return;
+        }
+        const status = select.value === item.status ? undefined : select.value;
+        const adjustments = {
+          title: title === item.title ? undefined : title,
+          due: due.value === (item.due || '') ? undefined : due.value,
+          priority: priority.value === (priorityLabels[item.priority] || 'Medium') ? undefined : priority.value,
+          reviewChoice: status === 'Needs review' ? 'Needs review' : status === 'Open' ? 'Accepted' : undefined
+        };
+        if (status === undefined && Object.values(adjustments).every(value => value === undefined)) {
+          get('workDetails').close();
+          return;
+        }
         save.disabled = true;
-        if (await saveIntake(item, select.value, { due: due.value, priority: priority.value, reviewChoice: select.value === item.status ? undefined : select.value === 'Needs review' ? 'Needs review' : select.value === 'Open' ? 'Accepted' : undefined })) {
+        if (await saveIntake(item, status, adjustments)) {
           get('workDetails').close();
         } else {
           feedback.textContent = get('workFeedback').textContent;
           save.disabled = false;
         }
       };
+      body.prepend(titleLabel);
       body.append(label, dueLabel, priorityLabel, save, feedback);
     }
     const complete = make('button', item.complete ? 'Reopen task' : 'Mark complete', 'work-complete');
