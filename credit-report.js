@@ -4,7 +4,7 @@
  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const money=x=>x===''||x==null?'Not reported':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(x));
  function message(text,error=false){$('credit-message').textContent=text;$('credit-message').classList.toggle('credit-error',error);}
- window.thStart=async()=>{const [rows,src,scores]=await Promise.all([thValues("'Portal Credit Reports'!A1:N1000"),thValues("'Portal Credit Sources'!A1:C100"),thValues("'Personal Finance Settings'!D1:E6",'UNFORMATTED_VALUE').catch(()=>[])]);scoreHistory=scores;records=rows.slice(1).filter(r=>r[0]).map((r,i)=>{let details;try{details=JSON.parse(r[8]||'{}')}catch{throw new Error('A credit report entry could not be read. Please check the workbook.')}return {row:i+2,id:r[0],bureau:r[1],section:r[2],name:r[3],balance:r[4]??'',status:r[5]||'',reported:r[6]||'',original:r[7]||'',details,review:r[9]||'Not reviewed',priority:r[10]||'',action:r[11]||'',follow:r[12]||'',notes:r[13]||''}});sources=src.slice(1);const overviews=records.filter(r=>r.section==='Overview');const dates=[...new Set(overviews.map(snapshot))].sort((a,b)=>Date.parse(b)-Date.parse(a));latest=Object.fromEntries(bureaus.map(b=>[b,dates.find(d=>overviews.some(r=>r.bureau===b&&snapshot(r)===d))]));const selector=$('credit-version'), previous=selector.value;selector.replaceChildren(new Option('Latest by bureau',''),...dates.map(d=>new Option(d,d)));if(dates.includes(previous))selector.value=previous;renderScores();render();message('Reports loaded from your private workbook. Review changes save across devices.');$('th-connection').textContent='Private workbook connected';};
+ window.thStart=async()=>{const [rows,src,scores]=await Promise.all([thValues("'Portal Credit Reports'!A1:N1000"),thValues("'Portal Credit Sources'!A1:C100"),thValues("'Personal Finance Settings'!D1:E6",'UNFORMATTED_VALUE').catch(()=>[])]);scoreHistory=scores;records=rows.slice(1).filter(r=>r[0]).map((r,i)=>{let details;try{details=JSON.parse(r[8]||'{}')}catch{throw new Error('A credit report entry could not be read. Please check the workbook.')}return {row:i+2,id:r[0],bureau:r[1],section:r[2],name:r[3],balance:r[4]??'',status:r[5]||'',reported:r[6]||'',original:r[7]||'',details,review:r[9]||'Not reviewed',priority:r[10]||'',action:r[11]||'',follow:r[12]||'',notes:r[13]||''}});sources=src.slice(1);const overviews=records.filter(r=>r.section==='Overview');const dates=[...new Set(overviews.map(snapshot))].sort((a,b)=>Date.parse(b)-Date.parse(a));latest=Object.fromEntries(bureaus.map(b=>[b,dates.find(d=>overviews.some(r=>r.bureau===b&&snapshot(r)===d))]));const selector=$('credit-version'), previous=selector.value;selector.replaceChildren(new Option('Latest by bureau',''),...dates.map(d=>new Option(d,d)));if(dates.includes(previous))selector.value=previous;renderScores();render();message('');$('th-connection').textContent='Private workbook connected';};
  function renderScores(){
   const selected = $('credit-version').value;
   const overviews = records.filter(row => row.section === 'Overview');
@@ -26,12 +26,14 @@
     ? (usingScoreFeed && knownDate === scoreDate && ['up','down'].includes(knownDirection) ? knownDirection : '')
     : delta > 0 ? 'up' : delta < 0 ? 'down' : '';
    const next = goals.find(([minimum]) => score < minimum);
-   const movement = direction ? `<span class="credit-movement" data-direction="${direction}" aria-label="${direction === 'up' ? 'Up' : 'Down'}${delta === null ? '' : ' ' + Math.abs(delta) + ' points'}">${direction === 'up' ? '▲' : '▼'}${delta === null ? '' : ' ' + Math.abs(delta)}</span>` : '';
-   return `<article class="credit-score credit-score-${bureau.toLowerCase()}">
-    <h2>${esc(bureau)}</h2>
-    <div class="credit-score-value"><strong>${Number.isFinite(score) ? esc(score) : '—'}</strong>${movement}</div>
-    <span>${Number.isFinite(score) && next ? esc((next[0]-score) + ' pts to ' + next[1]) : Number.isFinite(score) ? 'Excellent' : 'Score unavailable'}</span>
-    <p>Report date ${esc(report?.reported || 'Unavailable')}${usingScoreFeed && scoreDate ? '<br>Score updated ' + esc(scoreDate) : ''}</p>
+   const tier = [...goals].reverse().find(([minimum]) => score >= minimum)?.[1] || 'Poor';
+   const movement = direction ? `<span class="finance-score-change" data-direction="${direction}" aria-label="${direction === 'up' ? 'Up' : 'Down'}${delta === null ? '' : ' ' + Math.abs(delta) + ' points'}"><span class="finance-score-arrow" aria-hidden="true"></span><span class="finance-score-points" aria-hidden="true">${delta === null ? '' : Math.abs(delta)}</span></span>` : '';
+   const logo = bureau === 'Equifax' ? 'equifax.svg' : 'transunion.svg?v=wordmark';
+   return `<article class="finance-score-card" aria-label="${esc(bureau)}">
+    <div class="finance-score-logo"><img src="assets/finance/${logo}" alt="${esc(bureau)}"></div>
+    <div class="finance-score-number"><output aria-label="${esc(bureau)} score">${Number.isFinite(score) ? esc(score) : '—'}</output>${movement}</div>
+    <span class="finance-score-rating" data-tier="${Number.isFinite(score) ? tier.toLowerCase() : ''}">${Number.isFinite(score) ? esc(tier) : ''}${Number.isFinite(score) && next ? ' <span class="finance-score-next">(' + esc((next[0]-score) + ' pts to ' + next[1]) + ')</span>' : ''}</span>
+    <p class="credit-score-dates">Report date ${esc(report?.reported || 'Unavailable')}${usingScoreFeed && scoreDate ? '<br>Score updated ' + esc(scoreDate) : ''}</p>
    </article>`;
   }).join('');
  }
