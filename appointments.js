@@ -52,13 +52,7 @@
   const sides = ['front', 'back'];
   let records = [];
   let googleEvents = [];
-  const connectedCalendars = appointmentCalendars.mount({
-    refresh(events) {
-      googleEvents = events;
-      render();
-    },
-    status
-  });
+  let connectedCalendars;
   let draft = null;
   let uploaded = {};
   let ocrScript;
@@ -356,7 +350,7 @@
       status.textContent = when(record) >= dateKey.format(new Date())
         ? 'Appointment saved. Use Add to calendar to set your reminders.'
         : 'Saved under Past appointments.';
-      if (record.time) connectedCalendars.offer({record, title: name(record), reminders: calendarReminderMinutes});
+      if (record.time) connectedCalendars?.offer({record, title: name(record), reminders: calendarReminderMinutes});
     } catch (error) {
       status.textContent = error.message;
     } finally {
@@ -372,6 +366,22 @@
       status.textContent = '';
       fields.disabled = false;
       add.disabled = false;
+      if (!connectedCalendars) {
+        try {
+          connectedCalendars = appointmentCalendars.mount({
+            refresh(events) {
+              googleEvents = events;
+              render();
+            },
+            status
+          });
+        } catch (error) {
+          byId('appointment-calendar-status').textContent = 'Google Calendar controls could not load. Reload to retry.';
+          byId('appointment-calendar-connect').querySelector('button').disabled = true;
+          byId('appointment-calendar-refresh').disabled = true;
+          console.warn('Calendar controls failed to start:', error);
+        }
+      }
     } catch (error) {
       byId('appointment-upcoming').textContent = 'Appointments could not load. ' + error.message;
       if (error.status === 401) throw error;
