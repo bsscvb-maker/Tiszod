@@ -5,6 +5,7 @@
   const dashboard = document.getElementById('appointment-dashboard');
   const form = document.getElementById('appointment-form');
   const zone = 'America/New_York';
+  const calendarReminderOffsets = ['-P7D', '-P2D', '-P1D', '-PT8H', '-PT1H'];
   const dateKey = new Intl.DateTimeFormat('sv-SE', {
     timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
@@ -75,8 +76,8 @@
   function calendar(record) {
     const escape = value => value.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n');
     const start = record.date.replaceAll('-', '') + 'T' + record.time.replace(':', '') + '00';
-    const alarm = minutes => ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Appointment reminder',
-      'TRIGGER:-PT' + minutes + 'M', 'END:VALARM'];
+    const alarm = offset => ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Appointment reminder',
+      'TRIGGER:' + offset, 'END:VALARM'];
     const lines = [
       'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//TisZod//Appointments//EN',
       'BEGIN:VTIMEZONE', 'TZID:America/New_York',
@@ -86,7 +87,7 @@
       'TZOFFSETFROM:-0400', 'TZOFFSETTO:-0500', 'END:STANDARD', 'END:VTIMEZONE',
       'BEGIN:VEVENT', 'UID:' + record.id + '@tiszod', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]|\.\d{3}/g, ''),
       'DTSTART;TZID=America/New_York:' + start, 'DURATION:PT30M', 'SUMMARY:' + escape(name(record)),
-      'LOCATION:' + escape(record.location), ...alarm(1440), ...alarm(120), 'END:VEVENT', 'END:VCALENDAR', ''
+      'LOCATION:' + escape(record.location), ...calendarReminderOffsets.flatMap(alarm), 'END:VEVENT', 'END:VCALENDAR', ''
     ];
     const file = new File([lines.join('\r\n')], 'Appointment.ics', {type: 'text/calendar'});
     const url = URL.createObjectURL(file);
