@@ -206,7 +206,7 @@
   }));
   document.getElementById('recovery-creditors').replaceChildren(...rows.slice(11).filter(row => row[0]).map(row => {
    const tr = document.createElement('tr');
-   [row[0],row[1],formatMoney(row[2]),formatMoney(row[3])].forEach(value => {
+   [row[0],row[1],formatMoney(row[2]),typeof row[3] === 'string' && row[3] ? row[3] : formatMoney(row[3])].forEach(value => {
     const td = document.createElement('td');
     td.textContent = value;
     tr.append(td);
