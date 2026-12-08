@@ -75,7 +75,9 @@
 .finance-debt-card{container-type:inline-size;grid-template-columns:minmax(0,1fr)}
 .finance-debt-card .finance-score-number{width:100%;min-width:0;justify-content:center}
 .finance-overview-grid #finance-debt{width:100%;text-align:center;white-space:nowrap;font-size:clamp(.875rem,15.5cqi,2.35rem)}
-.finance-overview-grid #finance-cash-trend[data-tone="negative"]{color:#ed626d}
+.finance-overview-grid #finance-cash-trend[data-tone="negative"],
+.finance-overview-grid #finance-spending-trend[data-tone="negative"]{color:#ed626d;font-weight:800}
+.finance-overview-grid #finance-spending-trend[data-tone="negative"] #finance-spending-comparison{font-weight:800}
 .finance-recovery tfoot{font-weight:750;background:#172234}.finance-recovery-table td:last-child,.finance-recovery-table th:last-child{text-align:right}
 #recovery-load[hidden],#recovery-retry[hidden],#recovery-breakdown[hidden],#recovery-credit-form[hidden]{display:none}
 </style><link rel="stylesheet" href="module-search.css?v=1"></head><body data-finance-navigation="" data-th-page="finance">
