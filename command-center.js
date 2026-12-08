@@ -186,10 +186,10 @@ return assets;}
   try {
    const rows = await thValues("'Portal Bankruptcy Plan'!A2:B9",'UNFORMATTED_VALUE');
    const plan = Object.fromEntries(rows.filter(row => row[0]));
-   const total = plan['Plan total'];
+   const total = plan['Estimated remaining plan payments'];
    if (!Number.isFinite(total)) throw Error('Plan total unavailable');
    values.debt.value.textContent = money(total);
-   values.debt.note.textContent = plan['Plan status'] || 'Chapter 13 plan total';
+   values.debt.note.textContent = 'Estimated plan payments remaining';
    facts('debt',[values.debt.note.textContent, money(plan['Monthly trustee payment']) + ' per month']);
   } catch {
    values.debt.value.textContent = '—';
