@@ -31,9 +31,14 @@ window.thStart = async function () {
         frame.style.height = Math.ceil(content.getBoundingClientRect().height) + 'px';
       }).observe(content);
     }, {once:true});
-    frame.src = 'shipments-panel.html?v=20261130-manual-delivery';
+    frame.src = 'shipments-panel.html?v=20261207-open-refresh';
+  } else {
+    frame.contentWindow?.postMessage('tiszod:refresh-shipments', location.origin);
   }
 };
+window.addEventListener('pageshow', event => {
+  if (event.persisted) document.getElementById('tiszodShipments').contentWindow?.postMessage('tiszod:refresh-shipments', location.origin);
+});
 </script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="portal.js?v=sidebar-help-2s"></script><script src="sheets.js?v=20261119-workbook-sync"></script>
