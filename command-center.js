@@ -30,15 +30,30 @@
  const read=async(settings,transactions)=>{
   const [rows,tx]=await Promise.all([thValues("'"+settings+"'!A1:B20",'UNFORMATTED_VALUE'),thValues("'"+transactions+"'!A2:O2000",'UNFORMATTED_VALUE')]);
   const data=Object.fromEntries(rows),num=v=>v!==undefined&&v!==null&&String(v).trim()!==''&&Number.isFinite(Number(v))?Number(v):null;
-  const current=num(data['Bank current balance']),bankAvailable=num(data['Bank available balance']);
-  const pending=tx.filter(r=>r[0]&&!['cleared','void','voided','deleted'].includes(String(r[9]).trim().toLowerCase()));
+  const current=num(data['Bank current balance']);
+  const bankAvailable=num(data['Bank available balance']);
+  const reference=num(data['Available balance reference']);
+  const syncAt=Date.parse(data['Last successful bank sync'])||0;
+  const manualAt=Date.parse(data['Manual current balance updated'])||0;
+  const referenceAt=Date.parse(data['Available balance reference updated'])||0;
+  if(reference!==null&&referenceAt>=manualAt&&referenceAt>syncAt){
+   return {value:reference,source:'Bank screenshot',at:referenceAt};
+  }
+  if(bankAvailable!==null&&manualAt<=syncAt){
+   return {value:bankAvailable,source:'Bank sync',at:syncAt};
+  }
+  const normalize=value=>String(value??'').trim().toLowerCase();
+  const pending=tx.filter(r=>r[0]&&normalize(r[2])!=='cash'
+   &&!['cleared','void','voided','deleted'].includes(normalize(r[9])));
   const net=pending.reduce((sum,r)=>sum+(Number(r[7])||0)-(Number(r[8])||0),0);
-  return {value:bankAvailable??(current===null?null:Math.round((current+net)*100)/100),estimated:bankAvailable===null,at:data['Last successful bank sync']||data['Manual current balance updated']||''};
+  return {value:current===null?null:Math.round((current+net)*100)/100,
+   source:'Estimated from ledger',at:Math.max(manualAt,syncAt)};
  };
  const [checking,savings]=await Promise.all([read('Personal Finance Settings','Personal Finance Transactions'),read('Capital One Savings Settings','Capital One Savings Transactions')]);
  values.cash.value.textContent=checking.value===null?'—':money(checking.value);
  values.cash.value.dataset.tone=checking.value===null?'neutral':checking.value>0?'positive':checking.value<0?'negative':'neutral';
- facts('cash',['Checking available: '+(checking.value===null?'unavailable':money(checking.value)), 'Savings: '+(savings.value===null?'unavailable':money(savings.value))]);
+ facts('cash',['Checking available: '+(checking.value===null?'unavailable':money(checking.value)), 'Savings: '+(savings.value===null?'unavailable':money(savings.value)),
+  ...(checking.value===null?[]:[checking.source+(checking.at?' · '+stamp(checking.at):'')])]);
  if(checking.value!==null){const p=Math.min(100,Math.max(0,checking.value));fill.style.width=p+'%';track.setAttribute('aria-valuenow',String(p));track.setAttribute('aria-valuetext',money(checking.value)+' available toward $100');goalNote.textContent=money(checking.value)+' available in checking · '+(checking.value>=100?'Goal met — keep the buffer.':money(Math.max(0,100-checking.value))+' to reach your $100 buffer.');goal.dataset.met=String(checking.value>=100)}
  else goalNote.textContent='Available checking balance unavailable. Open Finance to review it.';
  if(checking.value===null)throw Error('Available balance unavailable');
