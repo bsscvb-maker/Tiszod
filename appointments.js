@@ -6,6 +6,7 @@
   const form = document.getElementById('appointment-form');
   const zone = 'America/New_York';
   const calendarReminderOffsets = ['-P7D', '-P2D', '-P1D', '-PT8H', '-PT1H'];
+  const calendarReminderMinutes = [10080, 2880, 1440, 480, 60];
   const dateKey = new Intl.DateTimeFormat('sv-SE', {
     timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
@@ -50,6 +51,14 @@
   const keys = ['contact', 'organization', 'person', 'phone', 'email', 'location', 'date', 'time'];
   const sides = ['front', 'back'];
   let records = [];
+  let googleEvents = [];
+  const connectedCalendars = appointmentCalendars.mount({
+    refresh(events) {
+      googleEvents = events;
+      render();
+    },
+    status
+  });
   let draft = null;
   let uploaded = {};
   let ocrScript;
@@ -164,12 +173,37 @@
     return card;
   }
 
+  function externalCard(event) {
+    const card = element('article', '');
+    card.className = 'appointment-record';
+    const date = event.start.length === 10
+      ? dayLabel.format(new Date(event.start + 'T00:00:00Z')) + ' · All day'
+      : describe({date: event.when.slice(0, 10), time: event.when.slice(11, 16)});
+    card.append(element('h3', event.title), element('p', date), element('p', event.calendar || 'Google Calendar'));
+    return card;
+  }
+
   function render() {
     const now = dateKey.format(new Date());
-    const upcoming = records.filter(record => when(record) >= now);
-    const past = records.filter(record => when(record) < now).reverse();
-    byId('appointment-upcoming').replaceChildren(...(upcoming.length ? upcoming.map(recordCard) : ['No upcoming appointments.']));
-    byId('appointment-past').replaceChildren(...(past.length ? past.map(recordCard) : ['No past appointments.']));
+    const portalIds = new Set(records.map(record => record.id));
+    const external = new Map();
+    for (const event of googleEvents) {
+      if (portalIds.has(event.portalId)) continue;
+      const key = event.id + ':' + event.start;
+      const sortTime = event.start.length === 10 ? event.start : dateKey.format(new Date(event.start));
+      external.set(key, {...event, when: sortTime});
+    }
+    const agenda = [
+      ...records.map(record => ({when: when(record), card: () => recordCard(record)})),
+      ...[...external.values()].map(event => ({
+        when: event.start.length === 10 ? event.when + ' 23:59' : event.when,
+        card: () => externalCard(event)
+      }))
+    ].sort((a, b) => a.when.localeCompare(b.when));
+    const upcoming = agenda.filter(entry => entry.when >= now);
+    const past = agenda.filter(entry => entry.when < now).reverse();
+    byId('appointment-upcoming').replaceChildren(...(upcoming.length ? upcoming.map(entry => entry.card()) : ['No upcoming appointments.']));
+    byId('appointment-past').replaceChildren(...(past.length ? past.map(entry => entry.card()) : ['No past appointments.']));
     const names = new Set(records.map(record => record.contact));
     byId('appointment-contacts').replaceChildren(...[...names].sort().map(contact => {
       const option = element('option', '');
@@ -322,6 +356,7 @@
       status.textContent = when(record) >= dateKey.format(new Date())
         ? 'Appointment saved. Use Add to calendar to set your reminders.'
         : 'Saved under Past appointments.';
+      if (record.time) connectedCalendars.offer({record, title: name(record), reminders: calendarReminderMinutes});
     } catch (error) {
       status.textContent = error.message;
     } finally {

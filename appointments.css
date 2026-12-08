@@ -46,3 +46,8 @@
 .appointments #appointment-add { background: #254e81; }
 .appointments #appointment-editor[hidden], .appointments #appointment-status:empty { display: none; }
 .appointments #appointment-status { margin: 0; }
+.appointment-calendar-settings summary { cursor: pointer; font-weight: 700; }
+.appointment-calendar-settings form { margin-top: 1rem; max-width: 30rem; }
+.appointments dialog { max-width: min(28rem, calc(100% - 2rem)); color: #f2f5fb; background: #111a29; border: 1px solid #5a6b84; border-radius: .75rem; padding: 1.25rem; }
+.appointments dialog::backdrop { background: rgb(0 0 0 / 65%); }
+.appointments dialog h2 { margin-top: 0; }
