@@ -59,7 +59,7 @@
   renderScores();
   $('credit-rows').replaceChildren(...plan.filter(row=>row[4]==='Show').map(row=>{
    const tr = document.createElement('tr');
-   for (const value of [row[0],row[1],...row.slice(2,4).map(amount=>typeof amount==='number'?currency.format(amount):'—')]) {
+   for (const value of [row[0],row[1],typeof row[2]==='number'?currency.format(row[2]):'—',typeof row[3]==='number'?currency.format(row[3]):row[3]||'—']) {
     const td = document.createElement('td');
     td.textContent = value;
     tr.append(td);
