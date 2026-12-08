@@ -65,7 +65,6 @@
 .finance-landing .finance-collection-cards>.tile:is(:hover,:focus-visible){border-color:#a9ceff}
 .finance-landing .portal-section-card-body strong{font-size:1.3rem}
 .finance-landing .portal-section-card-body span{color:#c6d4e6;line-height:1.5}
-#finance-collection-back a{color:#a9ceff}
 @media(min-width:1000px){
  .finance-landing [data-finance-view="finance"]{grid-template-columns:repeat(5,minmax(0,1fr))}
  .finance-landing [data-finance-view="accounts"]{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -74,6 +73,8 @@
 .finance-recovery[hidden]{display:none}.finance-recovery{margin:1rem 0}.finance-recovery .finance-overview-grid{grid-template-columns:repeat(auto-fit,minmax(12rem,1fr))}.finance-recovery table{width:100%;border-collapse:collapse}.finance-recovery th,.finance-recovery td{padding:.75rem;text-align:left;border-bottom:1px solid #34455f}.finance-recovery-table{overflow-x:auto}.finance-recovery form{display:flex;gap:.75rem;flex-wrap:wrap;align-items:end;margin:1rem 0}.finance-recovery form label{display:grid;gap:.35rem}.finance-debt-link{color:#a9ceff}
 .finance-overview-grid #finance-debt,.finance-overview-grid .finance-debt-title{color:#f9a8a3}
 .finance-overview-grid #finance-cash-trend[data-tone="negative"]{color:#ed626d}
+.finance-recovery tfoot{font-weight:750;background:#172234}.finance-recovery-table td:last-child,.finance-recovery-table th:last-child{text-align:right}
+#recovery-load[hidden],#recovery-retry[hidden],#recovery-breakdown[hidden],#recovery-credit-form[hidden]{display:none}
 </style><link rel="stylesheet" href="module-search.css?v=1"></head><body data-finance-navigation="" data-th-page="finance">
 
 <div id="th-auth" role="dialog" aria-labelledby="th-auth-title"><div class="th-auth-card"><div class="th-auth-brand"><img class="th-auth-logo" src="tiszod-crest.svg" alt=""><span class="th-auth-name" id="th-auth-title">TisZod</span></div><button type="button" id="th-sign-in"><svg class="th-google-icon" aria-hidden="true" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.77 7.18l7.73 6C44.41 38.03 46.98 31.87 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.2A23.9 23.9 0 0 0 0 24c0 3.87.93 7.51 2.56 10.78z"/><path fill="#34A853" d="M24 48c6.48 0 11.92-2.13 15.89-5.8l-7.73-6C30.01 37.65 27.25 38.5 24 38.5c-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Sign in with Google</span></button><p id="th-auth-message" role="status" aria-live="polite"></p></div></div>
@@ -91,7 +92,7 @@
 
   <time id="finance-credit-updated" class="th-connection connected" aria-label="Last Finance data update" hidden></time>
  </header>
- <p id="finance-collection-back" hidden><a href="finance.html">← Finance</a></p>
+
  <section id="finance-overview" aria-label="Finance overview" hidden>
   <div class="finance-overview-grid">
    <div id="finance-credit" hidden>
@@ -107,6 +108,11 @@
     </article>
    </div>
    <article class="finance-score-card">
+    <h3 class="finance-metric-label"><a class="finance-debt-title" href="finance.html?view=recovery">Total Debt</a></h3>
+    <div class="finance-score-number"><output class="finance-overview-value" id="finance-debt">—</output></div>
+    <p class="finance-overview-detail" id="finance-debt-payment">Chapter 13 plan</p>
+   </article>
+   <article class="finance-score-card">
     <h3 class="finance-metric-label finance-cash-label">Available Cash</h3>
     <div class="finance-score-number"><output class="finance-overview-value" id="finance-cash" aria-label="Available Cash">—</output></div>
     <div class="finance-metric-trend"><span class="finance-score-change" id="finance-cash-trend" hidden><span class="finance-score-arrow" aria-hidden="true"></span><span class="finance-score-points" aria-hidden="true"></span></span></div>
@@ -116,15 +122,13 @@
     <div class="finance-score-number"><output class="finance-overview-value" id="finance-spending" aria-label="Spending This Month">—</output></div>
     <div class="finance-metric-trend"><span class="finance-score-change" id="finance-spending-trend" hidden><span class="finance-score-arrow" aria-hidden="true"></span><span class="finance-score-points" aria-hidden="true"></span><span id="finance-spending-comparison" aria-hidden="true"></span></span></div>
    </article>
-   <article class="finance-score-card">
-    <h3 class="finance-metric-label"><a class="finance-debt-title" href="finance.html?view=recovery">Total Debt</a></h3>
-    <div class="finance-score-number"><output class="finance-overview-value" id="finance-debt">—</output></div>
-    <p class="finance-overview-detail" id="finance-debt-payment">Chapter 13 plan</p>
-   </article>
+
   </div>
  </section>
  <section class="finance-recovery" data-finance-view="recovery" hidden>
-  <h2>Repayment plan</h2>
+  <h2>Monthly payment breakdown</h2>
+  <p id="recovery-load" role="status">Loading your saved budget…</p>
+  <button id="recovery-retry" type="button" hidden>Retry</button>
   <div class="finance-overview-grid" id="recovery-metrics"></div>
   <form id="recovery-credit-form" hidden>
    <label>Trustee payments credited <input id="recovery-credits" type="number" min="0" step="0.01" required></label>
@@ -134,7 +138,7 @@
   <p id="recovery-status" role="status"></p>
   <h2>Creditors and allocations</h2>
   <p>Creditor allocations are included in the plan total.</p>
-  <div class="finance-recovery-table"><table><thead><tr><th>Creditor</th><th>Treatment</th><th>Proposed plan claim</th><th>Proposed monthly allocation</th></tr></thead><tbody id="recovery-creditors"></tbody></table></div>
+  <div class="finance-recovery-table" id="recovery-breakdown" hidden><table><thead><tr><th>Creditor</th><th>Treatment</th><th>Proposed plan claim</th><th>Proposed monthly allocation</th></tr></thead><tbody id="recovery-creditors"></tbody><tfoot id="recovery-totals"></tfoot></table><p>Priority taxes are paid pro rata over 19 months. The rest of the monthly payment covers priority taxes, attorney fees, trustee fees, and any distributions to allowed unsecured claims.</p></div>
   <p><a class="finance-debt-link" href="bk.html">Bankruptcy case records</a> · <a class="finance-debt-link" href="credit-report.html">Credit Report</a></p>
  </section>
  <nav class="portal-section-cards finance-collection-cards" aria-label="Finance collections" data-finance-view="finance">
@@ -172,7 +176,7 @@
   document.title = 'TisZod · ' + title;
   document.getElementById('finance-collection-title').textContent = title;
   document.getElementById('finance-collection-description').textContent = description;
-  document.getElementById('finance-collection-back').hidden = false;
+
   for (const section of document.querySelectorAll('[data-finance-view]')) section.hidden = section.dataset.financeView !== view;
  }
  const overview = document.getElementById('finance-overview');
@@ -187,7 +191,7 @@
  const recoverySheet = 'Portal Bankruptcy Plan';
  async function refreshDebt() {
   const rows = await thValues("'" + recoverySheet + "'!A1:F30",'UNFORMATTED_VALUE');
-  const metrics = Object.fromEntries(rows.slice(1,10).filter(row => row[0]));
+  const metrics = Object.fromEntries(rows.slice(1,10).filter(row => row?.[0]));
   const formatMoney = value => typeof value === 'number' ? currency.format(value) : '—';
   document.getElementById('finance-debt').textContent = formatMoney(metrics['Estimated remaining plan payments']);
   const monthly = metrics['Monthly trustee payment'];
@@ -195,7 +199,8 @@
     ? currency.format(monthly).replace(/\.00$/, '') + '/mo'
     : 'Chapter 13 plan';
   if (view !== 'recovery') return;
-  const labels = ['Plan total','Monthly trustee payment','Term in months','Scheduled liabilities','Matched posted plan payments','Estimated remaining plan payments'];
+  if (typeof monthly !== 'number') throw Error('Monthly plan amount is unavailable.');
+  const labels = ['Monthly trustee payment','Estimated remaining plan payments','Plan total','Term in months','Scheduled liabilities','Matched posted plan payments'];
   document.getElementById('recovery-metrics').replaceChildren(...labels.map(label => {
    const card = document.createElement('article');
    const heading = document.createElement('h3');
@@ -206,7 +211,8 @@
    card.append(heading,amount);
    return card;
   }));
-  document.getElementById('recovery-creditors').replaceChildren(...rows.slice(11).filter(row => row[0]).map(row => {
+  const creditors = rows.slice(11).filter(row => row?.[0]);
+  document.getElementById('recovery-creditors').replaceChildren(...creditors.map(row => {
    const tr = document.createElement('tr');
    [row[0],row[1],formatMoney(row[2]),typeof row[3] === 'string' && row[3] ? row[3] : formatMoney(row[3])].forEach(value => {
     const td = document.createElement('td');
@@ -215,6 +221,22 @@
    });
    return tr;
   }));
+  const allocated = creditors.reduce((total,row) => total + (typeof row[3] === 'number' ? Math.round(row[3] * 100) : 0),0) / 100;
+  const totals = [['Fixed monthly allocations',allocated],['Portion for taxes, fees and other claims',monthly-allocated],['Total monthly payment',monthly]];
+  document.getElementById('recovery-totals').replaceChildren(...totals.map(([label,value]) => {
+   const row = document.createElement('tr');
+   const heading = document.createElement('th');
+   heading.scope = 'row';
+   heading.colSpan = 3;
+   heading.textContent = label;
+   const amount = document.createElement('td');
+   amount.textContent = formatMoney(value);
+   row.append(heading,amount);
+   return row;
+  }));
+  document.getElementById('recovery-breakdown').hidden = false;
+  document.getElementById('recovery-load').hidden = true;
+  document.getElementById('recovery-retry').hidden = true;
   const form = document.getElementById('recovery-credit-form');
   const input = document.getElementById('recovery-credits');
   input.value = metrics['Trustee payments credited'] ?? '';
@@ -244,9 +266,24 @@
    }
   };
  }
- const loadDebt = () => refreshDebt().catch(() => {
-  document.getElementById('recovery-status').textContent = 'Unable to load the private repayment plan.';
- });
+ async function loadDebt() {
+  const loading = document.getElementById('recovery-load');
+  const retry = document.getElementById('recovery-retry');
+  if (view === 'recovery') {
+   loading.hidden = false;
+   loading.textContent = 'Loading your saved budget…';
+   retry.hidden = true;
+  }
+  try {
+   await refreshDebt();
+  } catch (error) {
+   if (view === 'recovery') {
+    loading.textContent = 'Could not load your saved budget. ' + (error.message || '');
+    retry.hidden = false;
+   }
+  }
+ }
+ document.getElementById('recovery-retry').onclick = loadDebt;
  const scoreFields = [['TransUnion','transunion'],['Equifax','equifax']];
  let refreshTimer;
 
