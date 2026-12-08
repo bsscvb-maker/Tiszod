@@ -10,7 +10,7 @@
  const kpis=el('div','pc-kpis');const values={};
  const initialFacts={vehicles:['Service due: checking schedules…','Reading logs: checking register…'],cash:['Checking: waiting for saved balance','Savings: waiting for saved balance'],debt:['Add current balances in Finance','Review minimum payments and due dates'],tasks:['Critical priorities: checking tracker…','Waiting on others: checking tracker…']};
  const facts=(id,lines)=>{values[id].bullets.replaceChildren(...lines.map(text=>el('li','',text)))};
- for(const [id,label,icon,detail,href]of [['vehicles','ACTIVE VEHICLES','▰','From your vehicle register','vehicles.html'],['cash','AVAILABLE BALANCE','$','Posted checking + savings balances','finance.html'],['debt','TOTAL DEBT','↘','2026 creditor balances','bk.html'],['tasks','ACTIVE TASKS','✓','Your personal task tracker','plan-tracker.html']]){const a=el('a','pc-kpi');a.href=href;const symbol=el('span','pc-kpi-icon',icon),title=el('span','pc-kpi-label',label),value=el('strong','','—'),note=el('small','',detail);const bullets=el('ul','pc-kpi-facts');values[id]={value,note,bullets};facts(id,initialFacts[id]);a.append(symbol,title,value,bullets);kpis.append(a)}
+ for(const [id,label,icon,detail,href]of [['vehicles','ACTIVE VEHICLES','▰','From your vehicle register','vehicles.html'],['cash','AVAILABLE BALANCE','$','Posted checking + savings balances','finance.html'],['debt','TOTAL DEBT','↘','Proposed Chapter 13 plan total','finance.html?view=recovery'],['tasks','ACTIVE TASKS','✓','Your personal task tracker','plan-tracker.html']]){const a=el('a','pc-kpi');a.href=href;const symbol=el('span','pc-kpi-icon',icon),title=el('span','pc-kpi-label',label),value=el('strong','','—'),note=el('small','',detail);const bullets=el('ul','pc-kpi-facts');values[id]={value,note,bullets};facts(id,initialFacts[id]);a.append(symbol,title,value,bullets);kpis.append(a)}
  let pagesOnline=null,recordsReady=null;
  function renderSystemStatus(){
   const connected=typeof thAuthorized==='function'&&thAuthorized();
@@ -183,8 +183,19 @@ return assets;}
   facts('vehicles',[due===null?'Service dates unavailable':due+' active vehicles with service due / within 30 days',active.length+' active of '+assets.length+' total vehicles']);
  }
  async function loadDebt(){
-  try{const rows=await thValues("'BK Project Items'!A1:N2000",'UNFORMATTED_VALUE');if(rows[0]?.[0]!=='ID')throw Error();const records=rows.slice(1).filter(r=>r[0]&&r[1]==='Creditor'&&!['Archived','Deleted'].includes(r[3])&&String(r[12]||'2026')==='2026'),data=records.map(r=>{try{return JSON.parse(r[11]||'{}')}catch{return {}}}),known=data.filter(d=>typeof d.balance==='number'&&Number.isFinite(d.balance)),unknown=data.length-known.length;values.debt.value.textContent=known.length?money(known.reduce((sum,d)=>sum+d.balance,0)):'—';values.debt.note.textContent='2026 recorded creditor balances'+(unknown?' · Partial total':'');facts('debt',[known.filter(d=>d.balance!==0).length+' accounts with reported amounts']);}
-  catch{values.debt.value.textContent='—';values.debt.note.textContent='Creditor records unavailable';facts('debt',['Unable to refresh debt total','Open BK to review creditors']);throw Error('Creditor records unavailable')}
+  try {
+   const rows = await thValues("'Portal Bankruptcy Plan'!A2:B9",'UNFORMATTED_VALUE');
+   const plan = Object.fromEntries(rows.filter(row => row[0]));
+   const total = plan['Plan total'];
+   if (!Number.isFinite(total)) throw Error('Plan total unavailable');
+   values.debt.value.textContent = money(total);
+   values.debt.note.textContent = plan['Plan status'] || 'Chapter 13 plan total';
+   facts('debt',[values.debt.note.textContent, money(plan['Monthly trustee payment']) + ' per month']);
+  } catch {
+   values.debt.value.textContent = '—';
+   facts('debt',['Repayment plan unavailable']);
+   throw Error('Repayment plan unavailable');
+  }
  }
  window.thDashboardAssets=dashboardAssets;
  const start=window.thStart;let refreshing=null;
