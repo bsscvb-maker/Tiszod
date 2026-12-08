@@ -782,3 +782,110 @@ function init(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
+
+/* Sidebar module descriptions follow the BSSC portal tooltip style. */
+(() => {
+  const nav = document.querySelector(".th-sidebar nav");
+  if (!nav) return;
+  const descriptions = {
+    "": "See balances, upcoming items, and workspace shortcuts in the Personal Command Center.",
+    "accounts": "Find saved account details and open sign-in websites.",
+    "appointments": "Review upcoming appointments and saved appointment details.",
+    "career": "Track job applications and find career documents.",
+    "education": "Find school information and education records.",
+    "equipment": "Look up equipment and related records.",
+    "family": "Find family details and related documents.",
+    "finance": "Review balances, bank accounts, budgets, transactions, and credit information.",
+    "garage": "Find vehicles, watercraft, equipment, and their related records.",
+    "hobbies": "Open recreation workspaces, including Freebirds and Black & Mild.",
+    "freebirds": "Open the Freebirds recreation workspace.",
+    "black-mild": "Open the Black & Mild recreation workspace.",
+    "home-library": "Find documents and reference material in your personal library.",
+    "identification": "Find identification records and supporting documents.",
+    "legal": "Find legal records, including bankruptcy, record sealing, and pardon work.",
+    "medical": "Find health information and medical records.",
+    "personal-records": "Find family, identification, education, and medical records.",
+    "pets": "Find pet profiles and related records.",
+    "plan-tracker": "Review incoming tasks, update details and priorities, and track what is due.",
+    "shipments": "Track active packages and look up past deliveries.",
+    "vehicles": "Find vehicle details and related records.",
+    "watercraft": "Find watercraft details and related records.",
+    "admin": "Review portal settings and workbook connections."
+  };
+  const selector = "a.th-nav-link[href]";
+  const keyFor = control => new URL(control.href).pathname.split('/').pop().replace(/\.html$/, '');
+  const descriptionFor = control => Object.hasOwn(descriptions, keyFor(control))
+    ? descriptions[keyFor(control)] : '';
+  const tooltip = document.createElement('div');
+  tooltip.setAttribute('role', 'tooltip');
+  tooltip.hidden = true;
+  Object.assign(tooltip.style, {
+    position: 'fixed', zIndex: '10000', boxSizing: 'border-box',
+    width: 'min(320px, calc(100vw - 24px))', padding: '14px 16px',
+    border: '1px solid #4b5563', borderRadius: '6px', background: '#111827',
+    color: '#fff', boxShadow: '0 8px 24px #0005', font: '14px/1.5 Arial, sans-serif',
+    textAlign: 'left', pointerEvents: 'none'
+  });
+  const heading = document.createElement('strong');
+  heading.style.cssText = 'display:block;margin-bottom:4px;color:inherit';
+  const body = document.createElement('div');
+  tooltip.append(heading, body);
+  document.body.append(tooltip);
+
+  let hovered, focused, active;
+  function hide() {
+    tooltip.hidden = true;
+    active = null;
+  }
+  function show(control) {
+    if (!control || !nav.contains(control) || !descriptionFor(control)) return hide();
+    active = control;
+    const label = control.cloneNode(true);
+    label.querySelector(".th-nav-icon")?.remove();
+    heading.textContent = control.getAttribute('aria-label') || label.textContent.trim();
+    body.textContent = descriptionFor(control);
+    tooltip.hidden = false;
+    const bounds = control.getBoundingClientRect();
+    const {clientWidth, clientHeight} = document.documentElement;
+    tooltip.style.left = Math.max(12, Math.min(bounds.left, clientWidth - tooltip.offsetWidth - 12)) + 'px';
+    const below = bounds.bottom + 8;
+    const above = bounds.top - tooltip.offsetHeight - 8;
+    tooltip.style.top = (below + tooltip.offsetHeight <= clientHeight - 8 ? below : Math.max(8, above)) + 'px';
+  }
+  function prepare() {
+    for (const control of nav.querySelectorAll(selector)) {
+      const description = descriptionFor(control);
+      if (description) control.setAttribute('aria-description', description);
+    }
+    if (active && !nav.contains(active)) hide();
+  }
+  prepare();
+  new MutationObserver(prepare).observe(nav, {childList: true, subtree: true});
+  nav.addEventListener('pointerover', event => {
+    if (event.pointerType === 'touch') return;
+    const control = event.target.closest(selector);
+    if (!control || control.contains(event.relatedTarget)) return;
+    hovered = control;
+    show(control);
+  });
+  nav.addEventListener('pointerout', event => {
+    if (!hovered || !hovered.contains(event.target) || hovered.contains(event.relatedTarget)) return;
+    const wasActive = active === hovered;
+    hovered = null;
+    if (wasActive) show(focused);
+  });
+  nav.addEventListener('focusin', event => {
+    focused = event.target.closest(selector);
+    if (focused?.matches(':focus-visible')) show(focused);
+    else focused = null;
+  });
+  nav.addEventListener('focusout', () => {
+    const wasActive = active && active === focused;
+    focused = null;
+    if (wasActive) show(hovered);
+  });
+  document.addEventListener('click', hide, true);
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') hide(); });
+  window.addEventListener('scroll', hide, true);
+  window.addEventListener('resize', hide);
+})();
