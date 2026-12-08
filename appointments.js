@@ -12,14 +12,15 @@
   });
   const dayLabel = new Intl.DateTimeFormat('en-US', {dateStyle: 'full', timeZone: 'UTC'});
   const clockLabel = new Intl.DateTimeFormat('en-US', {timeStyle: 'short', timeZone: 'UTC'});
-  const when = record => record.date + ' ' + record.time;
+  const when = record => record.date + ' ' + (record.time || '');
   const name = record => [record.contact, record.organization].filter(Boolean).join(' · ');
   const describe = record => {
-    const time = new Date(record.date + 'T' + record.time + ':00Z');
-    return dayLabel.format(time) + ' at ' + clockLabel.format(time) + ' Eastern';
+    const time = new Date(record.date + 'T' + (record.time || '00:00') + ':00Z');
+    const date = dayLabel.format(time);
+    return record.time ? date + ' at ' + clockLabel.format(time) + ' Eastern' : date + ' · Time not recorded';
   };
   const load = async () => [...(await thSaved.recover(section, [])).values()]
-    .filter(record => record?.contact && record.date && record.time)
+    .filter(record => record?.contact && record.date)
     .sort((first, second) => when(first).localeCompare(when(second)));
 
   if (dashboard) {
@@ -42,6 +43,9 @@
   const byId = id => document.getElementById(id);
   const fields = byId('appointment-fields');
   const status = byId('appointment-status');
+  const editor = byId('appointment-editor');
+  const add = byId('appointment-add');
+  const cancel = byId('appointment-cancel');
   const field = key => form.elements.namedItem(key);
   const keys = ['contact', 'organization', 'person', 'phone', 'email', 'location', 'date', 'time'];
   const sides = ['front', 'back'];
@@ -68,9 +72,20 @@
     draft = record;
     uploaded = {};
     byId('appointment-editor-title').textContent = record ? 'Edit appointment' : 'New appointment';
-    byId('appointment-cancel').hidden = !record;
+    editor.hidden = false;
+    add.setAttribute('aria-expanded', 'true');
+    status.textContent = '';
     for (const key of keys) field(key).value = record?.[key] || '';
     field('checklist').value = record?.checklist?.join('\n') || '';
+    field('contact').focus();
+  }
+
+  function closeEditor() {
+    editor.hidden = true;
+    add.setAttribute('aria-expanded', 'false');
+    draft = null;
+    uploaded = {};
+    add.focus();
   }
 
   function calendar(record) {
@@ -121,10 +136,10 @@
       link.href = href;
       actions.append(link);
     }
-    actions.append(button('Add to calendar', () => calendar(record)), button('Edit', () => {
+    if (record.time) actions.append(button('Add to calendar', () => calendar(record)));
+    actions.append(button('Edit', () => {
       if (fields.disabled) return;
       openEditor(record);
-      field('contact').focus();
     }));
     for (const [side, label] of [['front', 'Appointment card'], ['back', 'Contact card']]) {
       if (!record.photos?.[side]) continue;
@@ -226,6 +241,7 @@
       return;
     }
     fields.disabled = true;
+    add.disabled = true;
     status.textContent = 'Reading your card photos…';
     let worker;
     try {
@@ -241,12 +257,20 @@
       status.textContent = error.message + ' You can enter the details manually.';
     } finally {
       fields.disabled = false;
+      add.disabled = false;
       await worker?.terminate().catch(() => {});
     }
   }
 
   byId('appointment-scan').onclick = scan;
-  byId('appointment-cancel').onclick = () => openEditor();
+  add.onclick = () => {
+    if (editor.hidden) openEditor();
+    else field('contact').focus();
+  };
+  cancel.onclick = () => {
+    closeEditor();
+    status.textContent = '';
+  };
   for (const key of ['date', 'time']) {
     field(key).addEventListener('input', () => { field('reviewed').checked = false; });
   }
@@ -270,12 +294,18 @@
       status.textContent = 'Enter a contact name.';
       return;
     }
+    if (!values.time && values.date >= dateKey.format(new Date()).slice(0, 10)) {
+      status.textContent = 'Enter a time for today’s or an upcoming appointment.';
+      field('time').focus();
+      return;
+    }
     const record = {
       ...values, id: draft?.id || crypto.randomUUID(), photos: {...draft?.photos},
       checklist: field('checklist').value.split('\n').map(item => item.trim()).filter(Boolean)
     };
     draft = {...draft, id: record.id};
     fields.disabled = true;
+    add.disabled = true;
     status.textContent = 'Saving appointment…';
     try {
       if (!thAuthorized()) throw new Error('Sign in again to save your appointment.');
@@ -287,12 +317,16 @@
       records = [...records.filter(saved => saved.id !== record.id), record]
         .sort((first, second) => when(first).localeCompare(when(second)));
       render();
-      openEditor();
-      status.textContent = 'Appointment saved. Use Add to calendar to set your reminders.';
+      add.disabled = false;
+      closeEditor();
+      status.textContent = when(record) >= dateKey.format(new Date())
+        ? 'Appointment saved. Use Add to calendar to set your reminders.'
+        : 'Saved under Past appointments.';
     } catch (error) {
       status.textContent = error.message;
     } finally {
       fields.disabled = false;
+      add.disabled = false;
     }
   });
 
@@ -302,8 +336,9 @@
       render();
       status.textContent = '';
       fields.disabled = false;
+      add.disabled = false;
     } catch (error) {
-      status.textContent = 'Appointments could not load. ' + error.message;
+      byId('appointment-upcoming').textContent = 'Appointments could not load. ' + error.message;
       if (error.status === 401) throw error;
     }
   };

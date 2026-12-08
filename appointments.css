@@ -40,3 +40,9 @@
 .appointment-record p { margin: .35rem 0 .7rem; }
 .appointment-record ul { padding-left: 1.4rem; }
 .appointment-record img { display: block; max-width: 100%; margin-top: .75rem; }
+
+.appointment-page-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; justify-content: space-between; }
+.appointment-page-heading h1 { margin: 0; }
+.appointments #appointment-add { background: #254e81; }
+.appointments #appointment-editor[hidden], .appointments #appointment-status:empty { display: none; }
+.appointments #appointment-status { margin: 0; }
