@@ -127,12 +127,13 @@
   <div class="finance-overview-grid" id="recovery-metrics"></div>
   <form id="recovery-credit-form" hidden>
    <label>Trustee payments credited <input id="recovery-credits" type="number" min="0" step="0.01" required></label>
+   <label>Credits through <input id="recovery-credit-date" type="date" required></label>
    <button type="submit">Save credited payments</button>
   </form>
   <p id="recovery-status" role="status"></p>
   <h2>Creditors and allocations</h2>
   <p>Creditor allocations are included in the plan total.</p>
-  <div class="finance-recovery-table"><table><thead><tr><th>Creditor</th><th>Treatment</th><th>Proposed secured amount</th><th>Proposed monthly allocation</th></tr></thead><tbody id="recovery-creditors"></tbody></table></div>
+  <div class="finance-recovery-table"><table><thead><tr><th>Creditor</th><th>Treatment</th><th>Proposed plan claim</th><th>Proposed monthly allocation</th></tr></thead><tbody id="recovery-creditors"></tbody></table></div>
   <p><a class="finance-debt-link" href="bk.html">Bankruptcy case records</a> · <a class="finance-debt-link" href="credit-report.html">Credit Report</a></p>
  </section>
  <nav class="portal-section-cards finance-collection-cards" aria-label="Finance collections" data-finance-view="finance">
@@ -183,16 +184,16 @@
  const eastern = new Intl.DateTimeFormat('sv-SE', {timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
  const recoverySheet = 'Portal Bankruptcy Plan';
  async function refreshDebt() {
-  const rows = await thValues("'" + recoverySheet + "'!A1:D30",'UNFORMATTED_VALUE');
-  const metrics = Object.fromEntries(rows.slice(1,9).filter(row => row[0]));
+  const rows = await thValues("'" + recoverySheet + "'!A1:F30",'UNFORMATTED_VALUE');
+  const metrics = Object.fromEntries(rows.slice(1,10).filter(row => row[0]));
   const formatMoney = value => typeof value === 'number' ? currency.format(value) : '—';
-  document.getElementById('finance-debt').textContent = formatMoney(metrics['Plan total']);
+  document.getElementById('finance-debt').textContent = formatMoney(metrics['Estimated remaining plan payments']);
   const monthly = metrics['Monthly trustee payment'];
   document.getElementById('finance-debt-payment').textContent = typeof monthly === 'number'
     ? currency.format(monthly).replace(/\.00$/, '') + '/mo'
     : 'Chapter 13 plan';
   if (view !== 'recovery') return;
-  const labels = ['Plan total','Monthly trustee payment','Term in months','Scheduled liabilities','Estimated remaining plan payments'];
+  const labels = ['Plan total','Monthly trustee payment','Term in months','Scheduled liabilities','Matched posted plan payments','Estimated remaining plan payments'];
   document.getElementById('recovery-metrics').replaceChildren(...labels.map(label => {
    const card = document.createElement('article');
    const heading = document.createElement('h3');
@@ -215,17 +216,23 @@
   const form = document.getElementById('recovery-credit-form');
   const input = document.getElementById('recovery-credits');
   input.value = metrics['Trustee payments credited'] ?? '';
+  const dateInput = document.getElementById('recovery-credit-date');
+  dateInput.value = ledgerDate(rows[1]?.[5]);
   form.hidden = false;
   const status = document.getElementById('recovery-status');
-  status.textContent = [metrics['Plan status'], metrics['Plan date'], input.value === '' ? 'Awaiting trustee payment credits' : 'Trustee credits recorded'].filter(Boolean).join(' · ');
+  status.textContent = [metrics['Plan status'], metrics['Plan date'], rows[2]?.[5] > 0 ? formatMoney(rows[2][5]) + ' in other posted TFS withdrawals awaiting a principal breakdown' : 'Posted full payments are reflected after bank sync'].filter(Boolean).join(' · ');
   form.onsubmit = async event => {
    event.preventDefault();
    const value = input.valueAsNumber;
-   if (!Number.isFinite(value) || value < 0) return;
+   const through = dateInput.valueAsNumber / 86400000 + 25569;
+   if (!Number.isFinite(value) || value < 0 || !Number.isFinite(through)) return;
    const button = form.querySelector('button');
    button.disabled = true;
    try {
-    await thWriteCell(recoverySheet,'B5',value);
+    await thWriteRanges([
+     {sheet:recoverySheet,range:'B5',values:[[value]]},
+     {sheet:recoverySheet,range:'F2',values:[[through]]}
+    ],'RAW',true);
     await refreshDebt();
     status.textContent = 'Trustee credits saved.';
    } catch {
