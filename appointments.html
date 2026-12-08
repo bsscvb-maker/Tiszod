@@ -39,12 +39,13 @@
     <div class="appointment-actions"><button type="submit">Save appointment</button><button type="button" id="appointment-cancel" hidden>Cancel edit</button></div>
    </fieldset>
   </form>
+  <p>Calendar exports include reminders 1 week, 2 days, 1 day, 8 hours, and 1 hour before the appointment.</p>
   <p id="appointment-status" role="status" aria-live="polite">Loading your private appointments…</p>
  </section>
  <section class="panel"><div class="panel-heading"><h2>Upcoming appointments</h2></div><div id="appointment-upcoming"></div></section>
  <section class="panel"><div class="panel-heading"><h2>Past appointments</h2></div><div id="appointment-past"></div></section>
 </main></div></div>
-<script src="appointments.js"></script>
+<script src="appointments.js?v=five-reminders"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="portal.js?v=sidebar-help-2s"></script>
 <script src="sheets.js?v=20261119-workbook-sync"></script>
