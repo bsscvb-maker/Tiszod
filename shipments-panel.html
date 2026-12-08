@@ -7,7 +7,7 @@
 
 
 
-<div class="row shipment-toolbar"><span id="message" role="status"></span><div class="actions"><small id="last-checked" hidden></small><button type="button" id="refresh">Refresh</button></div></div><p class="notice">Packages are stored in your private workbook. Tracking shows the latest update saved to your private workbook.</p>
+<div class="row shipment-toolbar"><span id="message" role="status"></span><div class="actions"><small id="last-checked" hidden></small><button type="button" id="refresh">Refresh</button></div></div><p class="notice">Packages are stored in your private workbook. The list refreshes when you open or return to this page. Use the carrier link for live tracking.</p>
 <div class="actions shipment-tabs" role="tablist" aria-label="Shipment views">
   <button type="button" role="tab" id="current-tab" aria-controls="current-view" aria-selected="true">Current</button>
   <button type="button" role="tab" id="history-tab" aria-controls="history-view" aria-selected="false" tabindex="-1">History</button>
@@ -126,7 +126,7 @@ async function loadPackages() {
   packages = [...byNumber.values()].reverse();
   pendingOrders = [...byOrder.values()].reverse();
   ready = true;
-  lastChecked.textContent = 'Last checked '+new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:'America/New_York'}).format(new Date())+' ET';
+  lastChecked.textContent = 'Workbook refreshed '+new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:'America/New_York'}).format(new Date())+' ET';
   lastChecked.hidden = false;
 }
 function setControls() {
@@ -362,6 +362,15 @@ form.addEventListener('submit', async event => {
     if (await save(item,'add','Package saved to the portal.')) {form.reset(); tracking.focus();}
   } catch (error) {message.textContent = error.message;}
 });
-refresh.addEventListener('click', () => run(loadPackages, ''));
+function refreshSavedTracking() {
+  if (!document.hidden && !document.querySelector('dialog[open]')) void run(loadPackages, '');
+}
+refresh.addEventListener('click', refreshSavedTracking);
+window.addEventListener('pageshow', event => { if (event.persisted) refreshSavedTracking(); });
+window.addEventListener('message', event => {
+  if (event.origin === location.origin && event.source === window.parent && event.data === 'tiszod:refresh-shipments') refreshSavedTracking();
+});
+document.addEventListener('visibilitychange', refreshSavedTracking);
+window.setInterval(refreshSavedTracking, 60000);
 void run(loadPackages, '');
 </script></body></html>
