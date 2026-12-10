@@ -42,7 +42,35 @@ async function readScores() {
   return results;
 }
 
-async function writeScores(values) {
+async function readReports() {
+  const page = await context.newPage();
+  const reports = [];
+  for (const bureau of bureaus) {
+    await page.goto('https://www.creditkarma.com/credit-health/' + bureau.toLowerCase() + '/credit-report', { waitUntil: 'domcontentloaded' });
+    const date = page.getByRole('combobox', { name: 'Select Date' });
+    await waitFor(page, date, bureau + ' report is unavailable. Sign in to Credit Karma.');
+    await waitFor(page, page.getByRole('heading', { name: 'Accounts', exact: true }), bureau + ' account section did not load.');
+    const reportDate = await date.evaluate(select => select.selectedOptions[0]?.textContent.trim());
+    if (!reportDate || !Number.isFinite(Date.parse(reportDate))) throw new Error(bureau + ' report date could not be verified.');
+    const accounts = await page.evaluate(() => {
+      const headings = [...document.querySelectorAll('h3')];
+      return headings.filter(heading => /^(AUTO LOANS|MORTGAGES?|HOME LOANS)$/i.test(heading.textContent.trim()))
+        .flatMap(heading => [...heading.nextElementSibling.children].map(row => {
+          const fields = row.querySelector('header')?.innerText.split('\n').map(value => value.trim()).filter(Boolean) ?? [];
+          const amount = fields.find(value => /^\$[\d,]+(?:\.\d{2})?$/.test(value));
+          const status = fields.find(value => /^(Open|Closed)$/i.test(value));
+          const reported = fields.find(value => /^Reported:/i.test(value));
+          if (!fields[0] || !status || !reported) throw new Error('A secured loan did not match the expected report layout.');
+          return { name: fields[0], group: heading.textContent.trim(), balance: amount ? Number(amount.replace(/[$,]/g, '')) : null, status, reported: reported.replace(/^Reported:\s*/i, '') };
+        }));
+    });
+    reports.push({ bureau, reportDate, accounts });
+  }
+  await page.close();
+  return reports;
+}
+
+async function writeScores(values, reports) {
   const page = await context.newPage();
   await page.goto(sheetsOrigin + '/spreadsheets/d/' + workbook + '/edit', { waitUntil: 'domcontentloaded' });
   if (setup) console.log('If prompted, sign in to Google with editing access to the TisZod workbook.');
@@ -56,8 +84,8 @@ async function writeScores(values) {
     await nameBox.fill(range);
     await nameBox.press('Enter');
   }
-  async function readRange() {
-    await select('D1:E4');
+  async function copyRange(range, allowBlank = false) {
+    await select(range);
     await page.evaluate(() => navigator.clipboard.writeText(''));
     await page.keyboard.press('Control+c');
     let text = '';
@@ -65,8 +93,11 @@ async function writeScores(values) {
       await new Promise(resolve => setTimeout(resolve, 200));
       text = await page.evaluate(() => navigator.clipboard.readText());
     }
-    if (!text) throw new Error('Could not read or confirm the score range.');
-    return text.replace(/\r/g, '').replace(/\n$/, '').split('\n').map(line => line.split('\t'));
+    if (!text && !allowBlank) throw new Error('Could not read or confirm the selected range.');
+    return text;
+  }
+  async function readRange() {
+    return (await copyRange('D1:E4')).replace(/\r/g, '').replace(/\n$/, '').split('\n').map(line => line.split('\t'));
   }
 
   const existing = await readRange();
@@ -86,11 +117,24 @@ async function writeScores(values) {
   if (verified.length < 4 || verified.slice(0, 4).map(row => row.join('\t')).join('\n') !== payload) {
     throw new Error('Google Sheets did not confirm the saved values and timestamps.');
   }
-  console.log('Verified both scores and their previous values in the private TisZod workbook.');
+  const marker = (await copyRange('D8', true)).trim();
+  if (marker && marker !== 'Credit Karma Report Sync v1') throw new Error('The report sync destination is occupied.');
+  // Store the snapshots together so the portal can validate a complete check.
+  const json = JSON.stringify({ checkedAt: now, reports });
+  if (json.length > 45000) throw new Error('The credit report exceeds the workbook cell limit.');
+  await select('D8');
+  await page.evaluate(text => navigator.clipboard.writeText(text), 'Credit Karma Report Sync v1\t' + json);
+  await page.keyboard.press('Control+v');
+  if ((await copyRange('D8')).trim() !== 'Credit Karma Report Sync v1' ||
+      !(await copyRange('E8')).includes(now)) throw new Error('Google Sheets did not confirm the report snapshots.');
+  await page.evaluate(() => navigator.clipboard.writeText(''));
+  console.log('Verified the latest Credit Karma report check in the TisZod workbook.');
 }
 
 try {
-  await writeScores(await readScores());
+  const scores = await readScores();
+  const reports = await readReports();
+  await writeScores(scores, reports);
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;
