@@ -25,7 +25,6 @@
 .finance-overview-grid #finance-cash,.finance-overview-grid .finance-cash-label{color:#79e1cc}
 .finance-overview-grid #finance-spending,.finance-overview-grid .finance-spending-label{color:#f7c782}
 .finance-metric-trend{min-height:1.15rem;display:flex;align-items:center;justify-content:center;gap:.4rem;color:#c6d4e6;font-size:.72rem;font-weight:650}
-.finance-metric-trend .finance-score-arrow{width:.95rem;height:.78rem}
 .finance-metric-trend .finance-score-change{gap:.25rem;font-size:.72rem}
 #finance-spending-trend{justify-content:center;flex-wrap:wrap;column-gap:.35rem}
 #finance-spending-comparison{color:inherit;font-weight:550}
@@ -40,12 +39,8 @@
 .finance-score-rating[data-tier="excellent"]{color:#6ee7a4}
 .finance-score-next{color:inherit}
 .finance-score-change{display:inline-flex;align-items:center;gap:.2rem;font-size:.8rem;font-weight:750;white-space:nowrap}
-.finance-score-arrow{display:block;width:clamp(2.35rem,8cqi,3.1rem);height:1.95rem;background:currentColor;clip-path:polygon(50% 0,100% 52%,72% 52%,72% 100%,28% 100%,28% 52%,0 52%)}
+.finance-score-arrow{display:block;width:.95rem;height:.78rem;background:currentColor;clip-path:polygon(50% 0,100% 52%,72% 52%,72% 100%,28% 100%,28% 52%,0 52%)}
 #finance-credit .finance-score-change{gap:.32rem;font-size:.95rem;font-weight:800;font-variant-numeric:tabular-nums}
-#finance-credit .finance-score-arrow{position:relative;width:1rem;height:1.15rem;background:none;clip-path:none}
-#finance-credit .finance-score-arrow::before,#finance-credit .finance-score-arrow::after{content:"";position:absolute;left:50%;box-sizing:border-box}
-#finance-credit .finance-score-arrow::before{top:.21rem;width:.64rem;height:.64rem;border-top:3px solid currentColor;border-left:3px solid currentColor;transform:translateX(-50%) rotate(45deg)}
-#finance-credit .finance-score-arrow::after{top:.19rem;bottom:.08rem;width:3px;border-radius:2px;background:currentColor;transform:translateX(-50%)}
 .finance-score-change[data-direction="down"] .finance-score-arrow{transform:rotate(180deg)}
 .finance-score-change[data-direction="up"]{color:#86efac}
 .finance-metric-trend .finance-score-change[data-tone="positive"]{color:#86efac}
