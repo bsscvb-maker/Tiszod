@@ -41,10 +41,11 @@
 .finance-score-next{color:inherit}
 .finance-score-change{display:inline-flex;align-items:center;gap:.2rem;font-size:.8rem;font-weight:750;white-space:nowrap}
 .finance-score-arrow{display:block;width:clamp(2.35rem,8cqi,3.1rem);height:1.95rem;background:currentColor;clip-path:polygon(50% 0,100% 52%,72% 52%,72% 100%,28% 100%,28% 52%,0 52%)}
+#finance-credit .finance-score-arrow{height:2.15rem;clip-path:polygon(50% 0,100% 48%,90% 48%,90% 100%,10% 100%,10% 48%,0 48%)}
 .finance-score-change[data-direction="down"] .finance-score-arrow{transform:rotate(180deg)}
 .finance-score-change[data-direction="up"]{color:#86efac}
 .finance-metric-trend .finance-score-change[data-tone="positive"]{color:#86efac}
-.finance-score-change[data-direction="down"]{color:#fda4af}
+.finance-score-change[data-direction="down"]{color:#f87171}
 .finance-metric-trend .finance-score-change[data-tone="negative"]{color:#fda4af}
 .finance-score-change[hidden]{display:none}
 #finance-credit-updated{color:#86efac;background:#12372d;border:1px solid #27614c;border-radius:999px;padding:.2rem .55rem;font-size:.72rem;white-space:nowrap}
@@ -75,6 +76,9 @@
 .finance-debt-card{grid-template-columns:minmax(0,1fr);padding-inline:.65rem}
 .finance-debt-card .finance-score-number{width:100%;min-width:0;justify-content:center}
 .finance-debt-card .finance-debt-title{font:inherit;letter-spacing:inherit}
+.finance-debt-card .finance-plan-payment{display:grid;gap:.15rem;color:#86efac;text-decoration:none}
+.finance-plan-payment output{font-weight:750;font-variant-numeric:tabular-nums}
+.finance-plan-payment:is(:hover,:focus-visible) .finance-plan-label{text-decoration:underline}
 .finance-overview-grid #finance-debt{width:100%;text-align:center;white-space:nowrap}
 @container (min-width:740px){
  #finance-overview .finance-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.2fr) repeat(2,minmax(0,1fr))}
@@ -135,7 +139,10 @@
    <article class="finance-score-card finance-debt-card">
     <h3 class="finance-metric-label"><a class="finance-debt-title" href="finance.html?view=recovery">Total Debt</a></h3>
     <div class="finance-score-number"><output class="finance-overview-value" id="finance-debt">—</output></div>
-    <p class="finance-overview-detail" id="finance-debt-payment">Chapter 13 plan</p>
+    <a class="finance-overview-detail finance-plan-payment" href="finance.html?view=recovery">
+     <span class="finance-plan-label">Chapter 13 bankruptcy</span>
+     <output id="finance-debt-payment" aria-label="Monthly trustee payment">—</output>
+    </a>
    </article>
    <article class="finance-score-card">
     <h3 class="finance-metric-label finance-cash-label">Available Cash</h3>
@@ -222,7 +229,7 @@
   const monthly = metrics['Monthly trustee payment'];
   document.getElementById('finance-debt-payment').textContent = typeof monthly === 'number'
     ? currency.format(monthly).replace(/\.00$/, '') + '/mo'
-    : 'Chapter 13 plan';
+    : '—';
   if (view !== 'recovery') return;
   if (typeof monthly !== 'number') throw Error('Monthly plan amount is unavailable.');
   const labels = ['Monthly trustee payment','Estimated remaining plan payments','Plan total','Matched posted plan payments','Term in months','Scheduled liabilities'];
@@ -355,7 +362,15 @@
   return {label:creditKarmaTiers[next-1][1],points:creditKarmaTiers[next][0]-number,next:creditKarmaTiers[next][1]};
  }
 
+ const scoreTrendDays = 10;
+
+ function scoreTrendIsRecent(scoreDate, today) {
+  const ageInDays = (Date.parse(today) - Date.parse(scoreDate)) / 86400000;
+  return ageInDays >= 0 && ageInDays < scoreTrendDays;
+ }
+
  function renderScores(rows) {
+  const today = eastern.format(new Date());
   const timestamps = [];
   for (const [index,[,field]] of scoreFields.entries()) {
    const [score,value] = rows[index] || [];
@@ -380,7 +395,8 @@
    const [confirmedDirection, confirmedAt] = rows[index + 2 * scoreFields.length] || [];
    const confirmed = confirmedAt === stamp && ['up','down'].includes(confirmedDirection) ? confirmedDirection : '';
    const direction = hasPrior ? (delta > 0 ? 'up' : delta < 0 ? 'down' : '') : confirmed;
-   change.hidden = !(score && direction);
+   const scoreDate = date ? stamp : instant ? eastern.format(instant) : '';
+   change.hidden = !(rating && direction && scoreTrendIsRecent(scoreDate, today));
    if (!change.hidden) {
     change.dataset.direction = direction;
     change.querySelector('.finance-score-points').textContent = hasPrior ? Math.abs(delta) : '';
