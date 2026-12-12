@@ -902,3 +902,154 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   window.addEventListener('scroll', hide, true);
   window.addEventListener('resize', hide);
 })();
+
+/* Show pending pet care on each signed-in portal page load. */
+(() => {
+  const start = window.thStart;
+  if (typeof start !== 'function' || window.top !== window) return;
+
+  const pets = {
+    "honey": {
+      "name": "Honey",
+      "portrait": "assets/pet-profiles/honey.webp?v=2",
+      "defaults": {
+        "monthlyMedName": "Simparica Trio",
+        "monthlyMedStock": "1",
+        "rabiesExpires": "2027-01-26",
+        "licenseExpires": "2026-12-31"
+      }
+    },
+    "harley": {
+      "name": "Harley",
+      "portrait": "assets/pet-profiles/harley.webp",
+      "defaults": {
+        "monthlyMedName": "Simparica Trio",
+        "monthlyMedStock": "1",
+        "rabiesExpires": "2028-11-12",
+        "licenseExpires": "2026-12-31"
+      }
+    },
+    "millie": {
+      "name": "Millie",
+      "portrait": "assets/pet-profiles/millie.webp?v=2",
+      "defaults": {}
+    },
+    "lily": {
+      "name": "Lily",
+      "portrait": "assets/pet-profiles/lilly.webp",
+      "defaults": {}
+    },
+    "dude": {
+      "name": "Dude",
+      "portrait": "assets/pet-profiles/dude.webp",
+      "defaults": {}
+    }
+  };
+  const kinds = ['stock', 'setup', 'medication', 'rabiesExpires', 'licenseExpires'];
+  const localDate = () => {
+    const now = new Date();
+    return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+  };
+
+  function petDueItems(profiles){
+   const items=[],today=localDate();
+   const daysUntil=value=>Math.round((Date.parse(value+'T12:00:00Z')-Date.parse(today+'T12:00:00Z'))/86400000);
+   for(const [pet, {name, defaults}] of Object.entries(pets)){
+    const value=key=>profiles[pet]?.[key] ?? defaults[key] ?? '';
+    const med=value('monthlyMedName')||'monthly medication',medDue=value('monthlyMedDue'),stockRaw=value('monthlyMedStock');
+   if(stockRaw!==''&&Number(stockRaw)<=1)items.push({pet,title:name+': order more '+med,detail:Number(stockRaw)===0?'No doses left':'Only 1 dose left',kind:'stock',date:stockRaw});
+    if(!medDue&&(value('monthlyMedName')||value('monthlyMedLast')))items.push({pet,title:name+': set '+med+' next dose',detail:'Add a date to turn on the monthly reminder.',kind:'setup'});
+    else if(medDue&&daysUntil(medDue)<=7)items.push({pet,title:name+': '+med,detail:daysUntil(medDue)<0?'Overdue since '+medDue:'Next dose '+medDue,kind:'medication',date:medDue});
+    for(const [key,label] of [['rabiesExpires','rabies certification'],['licenseExpires','city license']]){
+     const due=value(key);if(due&&daysUntil(due)<=30)items.push({pet,title:name+': '+label,detail:daysUntil(due)<0?'Expired '+due:'Expires '+due,kind:key,date:due});
+    }
+   }
+   return items;
+  }
+
+  async function readProfiles() {
+    if (window.thPetCheckInProfiles) return window.thPetCheckInProfiles();
+    let rows;
+    try {
+      rows = await thValues("'Portal Pets'!A1:B6");
+    } catch (error) {
+      if (error.status === 400 && /Unable to parse range/i.test(error.message)) return {};
+      throw error;
+    }
+    const profiles = {};
+    for (const [key, profile] of rows.slice(1)) {
+      const pet = String(key).toLowerCase();
+      if (Object.hasOwn(pets, pet)) profiles[pet] = JSON.parse(profile || '{}');
+    }
+    return profiles;
+  }
+
+  function showCheckIn(items) {
+    if (!items.length || document.getElementById('th-pet-check-in')) return;
+    const style = document.createElement('style');
+    style.textContent = `.th-pet-check-in{width:min(94vw,570px);max-height:min(82vh,740px);overflow:auto;padding:25px;border:1px solid #668bd0;border-radius:17px;background:#142139;color:#f1f6ff;box-shadow:0 26px 75px #000a}
+.th-pet-check-in::backdrop{background:rgba(4,9,17,.78);backdrop-filter:blur(4px)}
+.th-pet-check-in .reminder-head{display:flex;justify-content:space-between;align-items:center}.th-pet-check-in .reminder-head button{border:0;background:#263b5e;color:#fff;border-radius:8px;width:35px;height:35px;font-size:25px;cursor:pointer}
+.th-pet-check-in h2{font-size:28px;line-height:1.1;margin:10px 0 7px}.th-pet-check-in .reminder-intro{color:#b6c8e3;margin:0 0 21px}
+.th-pet-check-in .reminder-items{display:grid;gap:10px}.th-pet-check-in .reminder-item{padding:14px;border:1px solid #3d587c;border-radius:9px;background:#1d304d;display:flex;align-items:center;justify-content:space-between;gap:15px}
+.th-pet-check-in .reminder-item strong{display:block;color:#fff;font-size:15px}.th-pet-check-in .reminder-item small{display:block;color:#abc1df;margin-top:3px;font-size:12px}
+.th-pet-check-in .reminder-item button{flex:none;border:1px solid #77a4ff;border-radius:7px;background:#2858a3;color:#fff;padding:9px 12px;font-weight:800;cursor:pointer}.th-pet-check-in .reminder-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px;flex-wrap:wrap}
+@media(max-width:530px){.th-pet-check-in{padding:18px}.th-pet-check-in .reminder-item{align-items:flex-start;flex-direction:column}}
+.th-pet-check-in .reminder-pet{display:flex;align-items:center;gap:12px;min-width:0}
+.th-pet-check-in .reminder-pet img{width:44px;height:44px;border-radius:10px;object-fit:cover;flex:none}
+.th-pet-check-in .eyebrow{color:#9ab9ff;font-size:12px;font-weight:800;letter-spacing:.12em}`;
+    document.head.append(style);
+    const dialog = document.createElement('dialog');
+    dialog.id = 'th-pet-check-in';
+    dialog.className = 'th-pet-check-in';
+    dialog.setAttribute('aria-labelledby', 'th-pet-check-in-title');
+    dialog.innerHTML = '<div class="reminder-head"><span class="eyebrow">PET REMINDERS</span><button type="button" aria-label="Close pet check-in">×</button></div><h2 id="th-pet-check-in-title">A little care check-in</h2><p class="reminder-intro">These pet care items need your attention.</p><div class="reminder-items"></div>';
+    dialog.querySelector('.reminder-head button').addEventListener('click', () => dialog.close());
+    const host = dialog.querySelector('.reminder-items');
+    for (const item of items) {
+      const pet = pets[item.pet];
+      const row = document.createElement('div');
+      row.className = 'reminder-item';
+      row.innerHTML = '<div class="reminder-pet"><img alt=""><div><strong></strong><small></small></div></div><button type="button"></button>';
+      row.querySelector('img').src = pet.portrait;
+      row.querySelector('strong').textContent = item.title;
+      row.querySelector('small').textContent = item.detail;
+      const open = row.querySelector('button');
+      open.textContent = 'Open ' + pet.name;
+      open.addEventListener('click', () => {
+        dialog.close();
+        if (window.thOpenPetCheckIn) {
+          window.thOpenPetCheckIn(item.pet, item.kind);
+        } else {
+          const url = new URL('pets.html', document.baseURI);
+          url.searchParams.set('petCheckIn', item.pet);
+          url.searchParams.set('care', item.kind);
+          location.assign(url);
+        }
+      });
+      host.append(row);
+    }
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
+  window.thStart = async (...args) => {
+    const result = await start(...args);
+    if (window.thOpenPetCheckIn) {
+      const url = new URL(location.href);
+      const pet = url.searchParams.get('petCheckIn');
+      const kind = url.searchParams.get('care');
+      if (Object.hasOwn(pets, pet) && kinds.includes(kind)) {
+        url.searchParams.delete('petCheckIn');
+        url.searchParams.delete('care');
+        history.replaceState(history.state, '', url);
+        window.thOpenPetCheckIn(pet, kind);
+        return result;
+      }
+    }
+    readProfiles().then(profiles => {
+      if (thAuthorized()) showCheckIn(petDueItems(profiles));
+    }).catch(error => console.warn('Could not load pet check-in', error));
+    return result;
+  };
+})();
