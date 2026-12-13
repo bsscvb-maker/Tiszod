@@ -141,3 +141,10 @@ button.work-destination{padding:0;border:0;background:transparent;text-align:lef
  #workResults{overflow-x:auto;-webkit-overflow-scrolling:touch}
  .work-row,.work-column-head{min-width:1100px;grid-template-columns:90px 65px minmax(150px,1fr) minmax(105px,12%) minmax(105px,13%) 148px 88px 108px 36px;column-gap:16px}
 }
+
+#workEmail{width:min(780px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-sizing:border-box;padding:16px 20px;border:1px solid var(--border);border-radius:12px;background:#edf0f2;color:#152133}
+#workEmail::backdrop{background:#11182788}
+#workEmailClose,.work-view-email{min-height:32px;padding:4px 9px;border:1px solid #7c90aa;border-radius:6px;background:#e5edf6;color:#193c66;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.work-email-overview{padding:12px 16px;border:1px solid #cbd2d8;border-radius:8px;background:#fff;overflow-wrap:anywhere}
+.work-email-overview h3,.work-email-overview p{margin:0}
+.work-email-overview p{margin-top:8px}

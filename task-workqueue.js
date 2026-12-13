@@ -291,46 +291,123 @@
   }
 
 
-  async function loadEmailPreview(item, content) {
-    content.textContent = 'Loading email preview…';
-    content.setAttribute('aria-live', 'polite');
-    try {
-      const api = service();
-      if (!api?.preview) throw Error('Reload the portal to connect email previews.');
-      const snapshot = await api.preview(item.id);
-      if (!content.isConnected) return;
-      if (!snapshot?.messages?.length) throw Error('The email snapshot is not ready yet. It will appear after the next preview sync.');
-      content.replaceChildren(make('p', snapshot.mailbox || destination(item).label, 'work-email-mailbox'));
-      for (const message of snapshot.messages) {
-        const card = make('article', '', 'work-email-card');
-        card.append(make('h3', message.subject || '(No subject)'));
-        card.append(make('p', [message.sender, message.date].filter(Boolean).join(' · '), 'work-email-meta'));
-        card.append(make('div', message.text || 'No readable message text.', 'work-email-text'));
-        content.append(card);
-      }
-      content.append(make('p', 'Saved copy from the source mailbox. Attachments are available in the original email.', 'work-email-note'));
-    } catch (error) {
-      if (content.isConnected) content.textContent = error.message || 'Could not load this email preview. Try again after refreshing.';
-    }
-  }
-
   function emailSource(item) {
     return Boolean(item.id && /^https:\/\/mail\.google\.com\//i.test(item.link || ''));
   }
 
-  function sourceDetails(item) {
-    const email = emailSource(item);
-    const details = make('section', '', 'work-source');
-    details.append(make('h3', email ? 'Saved email' : 'Source details'));
-    if (email) {
-      const preview = make('div', 'Loading saved email…', 'work-email-preview');
-      details.append(preview);
-      void loadEmailPreview(item, preview);
-    } else {
-      details.append(make('p', item.source || 'Added in Task Tracker'));
+  function emailExcerpt(message) {
+    const text = (message?.summary || message?.text || '').replace(/\s+/g, ' ').trim();
+    return text.length > 240 ? text.slice(0, 240).replace(/\s+\S*$/, '') + '…' : text;
+  }
+
+  function downloadEmailImage(message) {
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    const width = 820;
+    const padding = 32;
+    const sections = [
+      { text: message.subject || '(No subject)', font: 'bold 24px system-ui', height: 34 },
+      { text: [message.sender, message.date].filter(Boolean).join(' · '), font: '15px system-ui', height: 24 },
+      { text: message.text, font: '17px system-ui', height: 26 }
+    ].map(section => {
+      context.font = section.font;
+      const lines = section.text.split(/\r?\n/).flatMap(paragraph => {
+        const wrapped = [];
+        let line = '';
+        for (const character of paragraph) {
+          if (context.measureText(line + character).width > width - 2 * padding) {
+            const space = line.lastIndexOf(' ');
+            wrapped.push(space > 0 ? line.slice(0, space) : line);
+            line = space > 0 ? line.slice(space + 1) : '';
+          }
+          line += character;
+        }
+        return [...wrapped, line];
+      });
+      return { ...section, lines };
+    });
+    canvas.width = width;
+    canvas.height = 2 * padding + sections.reduce((height, section) => height + 12 + section.height * section.lines.length, 0);
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, width, canvas.height);
+    context.fillStyle = '#152133';
+    context.textBaseline = 'top';
+    let top = padding;
+    for (const section of sections) {
+      context.font = section.font;
+      for (const line of section.lines) {
+        context.fillText(line, padding, top);
+        top += section.height;
+      }
+      top += 12;
     }
+    const link = document.createElement('a');
+    link.href = canvas.toDataURL('image/png');
+    link.download = 'email-preview.png';
+    link.click();
+  }
+
+  function openEmail(item) {
+    const dialog = get('workEmail');
+    const content = get('workEmailBody');
+    const original = get('workEmailOriginal');
+    const preview = make('div', 'Loading email…', 'work-email-preview');
+    preview.setAttribute('aria-live', 'polite');
+    content.replaceChildren(preview);
+    original.href = item.link;
+    dialog.showModal();
+    void loadEmail(item, preview);
+  }
+
+  async function loadEmail(item, preview) {
+    try {
+      const api = service();
+      if (!api?.preview) throw Error('Reconnect to the portal to load this email.');
+      const snapshot = await api.preview(item.id);
+      if (!preview.isConnected) return;
+      if (!snapshot?.messages?.length) {
+        preview.replaceChildren(make('p', item.title), make('p',
+          'There’s no saved copy for this task. Try opening the original in its Gmail account.'));
+        return;
+      }
+
+      const latest = snapshot.messages.at(-1);
+      const overview = make('section', '', 'work-email-overview');
+      overview.append(make('h3', latest.subject || '(No subject)'));
+      const excerpt = emailExcerpt(latest);
+      if (excerpt) overview.append(make('p', excerpt));
+      preview.replaceChildren(overview);
+      for (const message of snapshot.messages.slice().reverse()) {
+        const card = make('article', '', 'work-email-card');
+        card.append(make('h3', message.subject || '(No subject)'));
+        card.append(make('p', [message.sender, message.date].filter(Boolean).join(' · '), 'work-email-meta'));
+        card.append(make('div', message.text || 'No readable message text.', 'work-email-text'));
+        if (message.text) {
+          const image = make('button', 'Download email image', 'work-view-email');
+          image.type = 'button';
+          image.onclick = () => downloadEmailImage(message);
+          card.append(image);
+        }
+        preview.append(card);
+      }
+    } catch (error) {
+      if (preview.isConnected) preview.textContent = error.message || 'Could not load this email. Try opening it in Gmail.';
+    }
+  }
+
+  function emailButton(item) {
+    const button = make('button', 'View email', 'work-view-email');
+    button.type = 'button';
+    button.setAttribute('aria-label', 'View email for ' + item.title);
+    button.onclick = () => openEmail(item);
+    return button;
+  }
+
+  function sourceDetails(item) {
+    const details = make('section', '', 'work-source');
+    details.append(make('h3', 'Source details'), make('p', item.source || 'Added in Task Tracker'));
     if (/^https:\/\//i.test(item.link || '')) {
-      const link = make('a', email ? 'Open original in Gmail' : 'Open original', email ? 'work-email-original' : '');
+      const link = make('a', 'Open original');
       link.href = item.link;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
@@ -377,7 +454,7 @@
     get('workDetailTitle').textContent = item.title;
     const body = get('workDetailBody');
     body.replaceChildren(make('p', [item.status, addedLabel(item.added), item.due ? dateLabel(item.due) : 'No due date'].join(' · ')));
-    if (emailSource(item)) body.append(sourceDetails(item));
+    if (emailSource(item)) body.append(emailButton(item));
     body.append(make('p', 'Category: ' + category(item)));
     if (item.notes) body.append(make('p', item.notes));
     if (item.updates?.length) {
@@ -520,6 +597,7 @@
       }
     };
     task.append(title);
+    if (emailSource(item)) task.append(emailButton(item));
     const [date, time] = addedColumns(item.added);
     const added = make('span', date, 'work-added');
     const clock = make('span', time, 'work-time');
@@ -733,6 +811,7 @@
   get('workRefresh').onclick = refreshWork;
   get('workNew').onclick = () => open();
   get('workManageContexts')?.addEventListener('click', editContexts);
+  get('workEmailClose').onclick = () => get('workEmail').close();
   get('workClose').onclick = () => get('workDetails').close();
   get('workSearch').oninput = renderWork;
   get('workPriority').onchange = renderWork;
