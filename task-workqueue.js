@@ -355,6 +355,42 @@
     preview.setAttribute('aria-live', 'polite');
     content.replaceChildren(preview);
     original.href = item.link;
+
+    const remove = get('workEmailDelete');
+    const cancel = get('workEmailDeleteCancel');
+    const feedback = get('workEmailDeleteFeedback');
+    const close = get('workEmailClose');
+    function resetDelete() {
+      remove.textContent = 'Delete entry';
+      cancel.hidden = true;
+      feedback.textContent = '';
+    }
+    resetDelete();
+    cancel.onclick = () => {
+      resetDelete();
+      remove.focus();
+    };
+    dialog.oncancel = event => {
+      if (remove.disabled) event.preventDefault();
+    };
+    remove.onclick = async () => {
+      if (cancel.hidden) {
+        remove.textContent = 'Confirm delete';
+        cancel.hidden = false;
+        feedback.textContent = 'Remove this entire entry from the Task Tracker? The original email will stay in Gmail.';
+        return;
+      }
+      remove.disabled = cancel.disabled = close.disabled = true;
+      feedback.textContent = 'Deleting entry…';
+      const deleted = await saveIntake(item, 'Dismissed');
+      remove.disabled = cancel.disabled = close.disabled = false;
+      if (deleted) {
+        dialog.close();
+        get('workDetails').close();
+      } else {
+        feedback.textContent = 'Could not confirm deletion. Try again.';
+      }
+    };
     dialog.showModal();
     void loadEmail(item, preview);
   }
