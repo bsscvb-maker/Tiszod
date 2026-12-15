@@ -36,10 +36,23 @@
 .bm-month-body p { margin: 8px 0 0; font-size: .85rem; }
 .bm-submit-date { display: block; margin-top: 8px; font-size: .8rem; }
 .bm-submit-date input { display: block; }
+.bm-editor{width:min(360px,calc(100% - 32px));box-sizing:border-box;padding:20px;border:1px solid #64748b;border-radius:12px;background:#111827;color:#f8fafc}
+.bm-editor::backdrop{background:rgba(0,0,0,.65)}
+.bm-editor input{box-sizing:border-box;width:100%;margin:8px 0;padding:8px;font:inherit;text-transform:uppercase}
+.bm-editor-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.bm-edit,.bm-editor-actions button{cursor:pointer;padding:5px 9px;border:1px solid #64748b;border-radius:6px;background:#1e293b;color:#fff}
 </style><link rel="stylesheet" href="portal-layout.css?v=20261028"><link rel="stylesheet" href="portal-section.css?v=20261107-aligned"></head><body data-th-page="black-mild"><div id="th-auth" role="dialog" aria-labelledby="th-auth-title"><div class="th-auth-card"><div class="th-auth-brand"><img class="th-auth-logo" src="tiszod-crest.svg" alt=""><span class="th-auth-name" id="th-auth-title">TisZod</span></div><button type="button" id="th-sign-in">Sign in with Google</button><p id="th-auth-message" role="status" aria-live="polite"></p></div></div><div class="th-app"><aside class="th-sidebar"><a class="th-brand" href="./"><span class="th-brand-mark"><img src="tiszod-crest.svg" alt="" style="width:100%"></span><span>TisZod<small>Personal workspace</small></span></a><nav aria-label="TisZod pages"><div class="th-nav-label">Overview</div><a class="th-nav-link" href="./"><span class="th-nav-icon">⌂</span>Dashboard</a><div class="th-nav-label">Workspaces</div><a class="th-nav-link" href="finance.html"><span class="th-nav-icon">$</span>Finance</a><a class="th-nav-link" href="freebirds.html"><span class="th-nav-icon">F</span>Freebirds</a><a class="th-nav-link" href="vehicles.html"><span class="th-nav-icon">V</span>Vehicles</a><a class="th-nav-link" href="equipment.html"><span class="th-nav-icon">E</span>Equipment</a><a class="th-nav-link" href="watercraft.html"><span class="th-nav-icon">W</span>Watercraft</a><a class="th-nav-link" href="pets.html"><span class="th-nav-icon">P</span>Pets</a><a class="th-nav-link active" aria-current="page" href="black-mild.html"><span class="th-nav-icon" style="font-family:Georgia,serif;color:#f0d18d">B&amp;M</span>Black &amp; Mild</a><div class="th-nav-label">System</div><a class="th-nav-link" href="admin.html"><span class="th-nav-icon">⚙</span>Administration</a></nav></aside><div class="th-app-main"><header class="th-app-topbar"><div><strong>Black &amp; Mild</strong><small>Aroma Rewards</small></div></header><main class="th-page-content bm-main portal-section"><a class="bm-official-link" href="https://www.blackandmild.com/" target="_blank" rel="noopener noreferrer" aria-label="Open official Black and Mild website in a new tab">↗ Black &amp; Mild Website</a><header class="bm-head portal-section-hero"><div><span class="bm-kicker portal-section-kicker">TISZOD / REWARDS WORKSHEET</span><h1 class="bm-logo">Black<i>&amp;</i>Mild</h1><p>A single place for every Aroma Rewards code. Click a status button to switch between blue Submitted and green Not Submitted.</p></div></header><div class="bm-counts"><div class="bm-count"><strong id="unredeemedCount">0</strong><span>Not submitted</span></div><div class="bm-count bm-count-submitted"><strong id="submittedCount">0</strong><span>Submitted codes</span></div><div class="bm-count bm-balance"><label for="currentBalance">Current balance</label><div class="bm-balance-controls"><input id="currentBalance" type="number" min="0" step="1" value="20" inputmode="numeric"></div><p id="balanceMessage" class="bm-balance-message" hidden role="status" aria-live="polite"></p></div></div><details class="bm-months">
  <summary><span class="bm-month-grid" id="monthlySummary"></span><span class="bm-history-toggle">Monthly history</span><span class="bm-undated-summary" id="undatedSummary"></span></summary>
  <div class="bm-month-body"><table><thead><tr><th scope="col">Month</th><th scope="col">Submitted</th></tr></thead><tbody id="monthlyHistory"></tbody></table><p id="undatedSubmissions"></p><h3>Submitted codes</h3><table><thead><tr><th scope="col">Submission date</th><th scope="col">Rewards code</th></tr></thead><tbody id="submittedHistory"></tbody></table></div>
-</details><section class="bm-sheet" aria-labelledby="codeListTitle"><div class="bm-sheet-head"><div><h2 id="codeListTitle">Aroma Rewards Code List</h2><p>Updated whenever you send me another code.</p></div><span class="bm-live">Current list</span></div><div class="bm-table-wrap"><table class="bm-table"><thead><tr><th>#</th><th>Date added</th><th>Rewards code</th><th>Label</th><th>Status</th></tr></thead><tbody id="codeRows"></tbody></table></div></section><p class="bm-note">Use the copy icon beside a code to copy it without dashes. Click any status to change it. Changes are saved in this browser on this device.</p><p id="codeSaveMessage" class="bm-note" role="status" aria-live="polite"></p></main></div></div><script src="https://accounts.google.com/gsi/client" async defer></script><script src="portal.js?v=sidebar-help-2s"></script><script>
+</details><section class="bm-sheet" aria-labelledby="codeListTitle"><div class="bm-sheet-head"><div><h2 id="codeListTitle">Aroma Rewards Code List</h2></div><span class="bm-live">Current list</span></div><div class="bm-table-wrap"><table class="bm-table"><thead><tr><th>#</th><th>Date added</th><th>Rewards code</th><th>Label</th><th>Status</th></tr></thead><tbody id="codeRows"></tbody></table></div></section><p class="bm-note">Use the copy icon beside a code to copy it without dashes. Choose Edit to correct a code or click its status to change it. Changes are saved to the portal workbook.</p><p id="codeSaveMessage" class="bm-note" role="status" aria-live="polite"></p><dialog id="codeEditor" class="bm-editor" aria-labelledby="codeEditorTitle">
+ <form id="codeEditorForm">
+  <h2 id="codeEditorTitle">Edit rewards code</h2>
+  <label for="codeEditorInput">Rewards code</label>
+  <input id="codeEditorInput" name="code" autocomplete="off" spellcheck="false" required autofocus>
+  <p id="codeEditorMessage" role="status"></p>
+  <div class="bm-editor-actions"><button type="button" id="cancelCodeEdit">Cancel</button><button type="submit" id="saveCodeEdit">Save</button></div>
+ </form>
+</dialog></main></div></div><script src="https://accounts.google.com/gsi/client" async defer></script><script src="portal.js?v=sidebar-help-2s"></script><script>
 const rows = document.querySelector('#codeRows'), codes = [];
 const monthlySummary = document.querySelector('#monthlySummary');
 const monthlyHistory = document.querySelector('#monthlyHistory');
@@ -102,7 +115,7 @@ function renderCodes(focusIndex){
  rows.innerHTML=codes.map((item,index)=>{
  const submitted=item.status === 'Submitted';
  const inCurrentMonth = submitted && effectiveSubmissionDate(item)?.slice(0, 7) === currentMonth;
- return `<tr class="${submitted?'bm-submitted':''}"><td class="bm-index">${codes.length-index}</td><td class="${inCurrentMonth ? 'bm-current-month' : ''}">${item.added}${inCurrentMonth ? '<small class="bm-current-month-label">Current month submission</small>' : ''}</td><td class="bm-code"><span data-code-text="${index}">${item.code}</span> <button type="button" data-copy-code="${index}" class="bm-copy" aria-label="Copy ${item.code} without dashes" title="Copy without dashes"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button></td><td>${item.photo?`<a class="bm-label-link" href="${item.photo}" target="_blank" rel="noopener" aria-label="View source label for ${item.code}"><span class="bm-label">${item.code}</span></a>`:`<span class="bm-label">${item.code}</span>`}</td><td><button type="button" data-code-index="${index}" class="bm-status${submitted?' bm-status-submitted':''}" aria-pressed="${submitted}" aria-label="${item.code}: ${submitted?'Submitted. Click to mark not submitted':'Not Submitted. Click to mark submitted'}">${submitted?'Submitted':'Not Submitted'}</button>${submitted ? `<label class="bm-submit-date">Submitted on<input type="date" data-submit-date="${index}" max="${submissionToday()}" value="${effectiveSubmissionDate(item)}"></label>` : ''}</td></tr>`;
+ return `<tr class="${submitted?'bm-submitted':''}"><td class="bm-index">${codes.length-index}</td><td class="${inCurrentMonth ? 'bm-current-month' : ''}">${item.added}${inCurrentMonth ? '<small class="bm-current-month-label">Current month submission</small>' : ''}</td><td class="bm-code"><span data-code-text="${index}">${item.code}</span> <button type="button" data-copy-code="${index}" class="bm-copy" aria-label="Copy ${item.code} without dashes" title="Copy without dashes"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button> <button type="button" data-edit-code="${index}" class="bm-edit" aria-label="Edit ${item.code}">Edit</button></td><td>${item.photo?`<a class="bm-label-link" href="${item.photo}" target="_blank" rel="noopener" aria-label="View source label for ${item.code}"><span class="bm-label">${item.code}</span></a>`:`<span class="bm-label">${item.code}</span>`}</td><td><button type="button" data-code-index="${index}" class="bm-status${submitted?' bm-status-submitted':''}" aria-pressed="${submitted}" aria-label="${item.code}: ${submitted?'Submitted. Click to mark not submitted':'Not Submitted. Click to mark submitted'}">${submitted?'Submitted':'Not Submitted'}</button>${submitted ? `<label class="bm-submit-date">Submitted on<input type="date" data-submit-date="${index}" max="${submissionToday()}" value="${effectiveSubmissionDate(item)}"></label>` : ''}</td></tr>`;
  }).join('');
  const submittedCodes=codes.filter(x=>x.status === 'Submitted');
  const submitted=submittedCodes.length;
@@ -139,6 +152,16 @@ rows.addEventListener('click',async event=>{
   }catch(error){document.querySelector('#codeSaveMessage').textContent='Could not copy. Select the code and use Copy, or try again.';}
   return;
  }
+ const editButton = event.target.closest('button[data-edit-code]');
+ if (editButton) {
+  if (!ready || saving) return;
+  editingCode = codes[Number(editButton.dataset.editCode)].code;
+  editorInput.value = editingCode;
+  editorMessage.textContent = '';
+  editor.showModal();
+  editorInput.select();
+  return;
+ }
  const button=event.target.closest('button[data-code-index]');
  if (!button || !ready || saving) return;
  const item = codes[Number(button.dataset.codeIndex)];
@@ -162,6 +185,53 @@ const balanceInput = document.getElementById('currentBalance');
 const balanceMessage = document.getElementById('balanceMessage');
 const saveMessage = document.getElementById('codeSaveMessage');
 const photos = new Map();
+const editor = document.getElementById('codeEditor');
+const editorInput = document.getElementById('codeEditorInput');
+const editorMessage = document.getElementById('codeEditorMessage');
+const editorSave = document.getElementById('saveCodeEdit');
+const editorCancel = document.getElementById('cancelCodeEdit');
+let editingCode = '';
+
+editorCancel.addEventListener('click', () => editor.close());
+editor.addEventListener('cancel', event => {
+ if (saving) event.preventDefault();
+});
+
+document.getElementById('codeEditorForm').addEventListener('submit', async event => {
+ event.preventDefault();
+ if (!ready || saving) return;
+ const original = editingCode;
+ const replacement = editorInput.value.trim().toUpperCase();
+ if (!codePattern.test(replacement)) {
+  editorMessage.textContent = 'Enter a 12-character code. Dashes are optional.';
+  editorInput.focus();
+  return;
+ }
+ if (replacement === original) {
+  editor.close();
+  return;
+ }
+ editorInput.disabled = editorSave.disabled = editorCancel.disabled = true;
+ const persisted = await saveRewards(editorMessage, ({entries}) => {
+  const matches = entries.filter(entry => entry.code === original);
+  if (matches.length !== 1) throw new Error('Could not identify the original code. Refresh the page and try again.');
+  const latest = matches[0];
+  if (entries.some(entry => entry !== latest &&
+      cleanCode(entry.code).toUpperCase() === cleanCode(replacement))) {
+   throw new Error('That code is already in the list.');
+  }
+  return [{sheet: rewardSheet, range: 'B' + latest.row, values: [[replacement]]}];
+ }, 'Code corrected and saved.');
+ editorInput.disabled = editorSave.disabled = editorCancel.disabled = false;
+ if (persisted) {
+  editor.close();
+  saveMessage.textContent = 'Code corrected and saved.';
+  const index = codes.findIndex(entry => entry.code === replacement);
+  rows.querySelector('[data-edit-code="' + index + '"]')?.focus();
+ } else {
+  editorInput.focus();
+ }
+});
 
 async function readRewards() {
  const values = await thValues("'Portal Aroma Rewards'!A2:H", 'UNFORMATTED_VALUE');
@@ -229,7 +299,7 @@ async function recoverBrowserSubmissions(state) {
 async function saveRewards(message, update, success, onError) {
  if (!ready || saving) return;
  saving = true;
- const controls = () => [balanceInput, ...rows.querySelectorAll('[data-code-index], [data-submit-date]')];
+ const controls = () => [balanceInput, ...rows.querySelectorAll('[data-code-index], [data-submit-date], [data-edit-code]')];
  controls().forEach(control => { control.disabled = true; });
  message.hidden = false;
  message.textContent = 'Saving…';
@@ -241,6 +311,7 @@ async function saveRewards(message, update, success, onError) {
   state = await readRewards();
   if (thAuthorized()) renderRewards(state);
   message.textContent = success;
+  return true;
  } catch (error) {
   try {
    state = await readRewards();
@@ -315,6 +386,7 @@ window.thStart = async function () {
 addEventListener('storage', event => {
  if (event.key !== TH_SESSION_KEY || event.newValue) return;
  ready = false;
+ editor.close();
  for (const url of photos.values()) URL.revokeObjectURL(url);
  photos.clear();
  renderRewards({entries: [], adjustment: null});
