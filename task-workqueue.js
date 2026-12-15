@@ -300,7 +300,7 @@
     return text.length > 240 ? text.slice(0, 240).replace(/\s+\S*$/, '') + '…' : text;
   }
 
-  function downloadEmailImage(message) {
+  function renderEmailImage(message) {
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d');
     const width = 820;
@@ -341,10 +341,7 @@
       }
       top += 12;
     }
-    const link = document.createElement('a');
-    link.href = canvas.toDataURL('image/png');
-    link.download = 'email-preview.png';
-    link.click();
+    return canvas.toDataURL('image/png');
   }
 
   function openEmail(item) {
@@ -419,10 +416,15 @@
         card.append(make('p', [message.sender, message.date].filter(Boolean).join(' · '), 'work-email-meta'));
         card.append(make('div', message.text || 'No readable message text.', 'work-email-text'));
         if (message.text) {
-          const image = make('button', 'Download email image', 'work-view-email');
-          image.type = 'button';
-          image.onclick = () => downloadEmailImage(message);
-          card.append(image);
+          const image = document.createElement('img');
+          image.src = renderEmailImage(message);
+          image.alt = 'Email image preview';
+          image.style.cssText = 'display:block;max-width:100%;height:auto;margin:12px 0';
+          const download = make('a', 'Download email image', 'work-view-email');
+          download.href = image.src;
+          download.download = 'email-preview.png';
+          card.querySelector('.work-email-text').hidden = true;
+          card.append(image, download);
         }
         preview.append(card);
       }
