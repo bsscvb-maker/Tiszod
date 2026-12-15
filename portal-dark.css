@@ -77,5 +77,6 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
  .fd-file{grid-template-columns:auto minmax(0,1fr);overflow-wrap:anywhere}
 }
 
-.th-account:has(.th-build-stamp){flex-wrap:wrap;justify-content:flex-end;row-gap:3px}
-.th-build-stamp{flex-basis:100%;grid-column:1/-1;justify-self:end;text-align:right;color:#10203a;background:#d1e3ff;padding:2px 6px;border-radius:4px;font-size:.8rem;font-weight:850;line-height:1.25;white-space:nowrap}
+.th-account:has(.th-build-stamp){display:grid;grid-template-columns:repeat(4,max-content);justify-content:end;row-gap:3px}
+@media(max-width:800px){.th-account:has(.th-build-stamp){grid-template-columns:repeat(2,max-content)}}
+.th-build-stamp{grid-column:1/-1;justify-self:end;text-align:right;color:#10203a;background:#d1e3ff;padding:2px 6px;border-radius:4px;font-size:.8rem;font-weight:850;line-height:1.25;white-space:nowrap}
