@@ -173,6 +173,17 @@ function portalNavBadge(color,glyph){return `<svg viewBox="0 0 32 32" width="100
     account.innerHTML = '<span class="th-authorized">Authorized user</span><button type="button" class="th-sign-out" aria-label="Sign out of TisZod">Sign out</button><span class="th-account-mark" role="img" aria-label="TisZod logo"><img src="tiszod-crest.svg" alt=""></span>';
     status.replaceWith(account);
     account.prepend(status);
+    const published = new Date(document.lastModified);
+    if (location.hostname === 'bsscvb-maker.github.io' && Number.isFinite(published.getTime())) {
+      const stamp = document.createElement('time');
+      stamp.className = 'th-build-stamp';
+      stamp.dateTime = published.toISOString();
+      stamp.textContent = 'Portal updated ' + new Intl.DateTimeFormat('en-US', {
+        timeZone:'America/New_York', month:'short', day:'numeric', year:'numeric',
+        hour:'numeric', minute:'2-digit', timeZoneName:'short'
+      }).format(published);
+      account.append(stamp);
+    }
     account.querySelector('.th-sign-out').addEventListener('click', () => {
       if (typeof window.thSignOut === 'function') window.thSignOut();
       else if (typeof thSignOut === 'function') thSignOut();
@@ -425,6 +436,8 @@ document.addEventListener('close',e=>{if(e.target.tagName==='DIALOG')for(const [
  const sidebarId=side.id||(side.id='th-mobile-navigation');
  menu.setAttribute('aria-controls',sidebarId);
  bar.append(title,menu);main.before(bar);
+ const buildStamp=header?.querySelector('.th-build-stamp');
+ if(buildStamp)bar.append(buildStamp.cloneNode(true));
  const shade=document.createElement('div');shade.className='th-mobile-shade';shade.setAttribute('aria-hidden','true');document.body.append(shade);
  const close=document.createElement('button');close.type='button';close.className='th-mobile-close';close.textContent='Close menu';side.prepend(close);
  const actions=document.createElement('div');actions.className='th-mobile-actions';side.append(actions);

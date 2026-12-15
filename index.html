@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090d14"><meta name="robots" content="noindex,nofollow">
 <title>TisZod — Dashboard</title>
-<link rel="stylesheet" href="portal-dark.css?v=8">
+<link rel="stylesheet" href="portal-dark.css?v=20261215-portal-home">
 <link rel="stylesheet" href="dashboard.css?v=2">
 <link rel="stylesheet" href="auth.css?v=20261030-in-page-loading-5"><style>html.th-session-pending #th-auth{display:none!important}</style><script src="saved-state.js?v=1"></script><script src="historical-fuel.js?v=1"></script><script src="fuel-seeds.js?v=20261029-fuel1"></script><script>try{const saved=JSON.parse(localStorage.getItem('thbudget-session-photos-v1')||sessionStorage.getItem('thbudget-session-photos-v1')||'null');if(saved?.expiresAt>Date.now()+30000){document.documentElement.classList.add('th-session-pending');setTimeout(()=>document.documentElement.classList.remove('th-session-pending'),15000)}}catch(_){}</script><link rel="icon" type="image/svg+xml" href="tiszod-crest.svg?v=1"><link rel="stylesheet" href="portal-layout.css?v=20261028"><link rel="stylesheet" href="command-center.css?v=20261102-kpi-colors"><script src="card-titles.js?v=20261106" defer></script></head>
 <body data-th-page="home">
@@ -65,5 +65,5 @@ window.thStart=async()=>{
  if(vehiclesDue.length>5){const more=document.createElement('p');more.className='more';more.textContent='+'+(vehiclesDue.length-5)+' more vehicles';list.append(more)}
  document.getElementById('updated').textContent='Vehicle data as of '+(data.asOf||'latest entry')+' · Values from your private Google Sheet';
 };</script>
-<script src="https://accounts.google.com/gsi/client" async defer></script><script src="appointments.js"></script><script src="portal.js?v=pet-check-in"></script><script src="command-center.js?v=20261207-cleared-plan-payments"></script><script src="sheets.js?v=20261119-workbook-sync"></script><script src="task-intake-bridge.js?v=20261213-email-preview"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script><script src="appointments.js"></script><script src="portal.js?v=20261215-portal-home"></script><script src="command-center.js?v=20261207-cleared-plan-payments"></script><script src="sheets.js?v=20261215-portal-home"></script><script src="task-intake-bridge.js?v=20261213-email-preview"></script>
 </body></html>

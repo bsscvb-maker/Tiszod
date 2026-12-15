@@ -76,3 +76,6 @@ input[type="date"]::-webkit-calendar-picker-indicator{filter:brightness(0) inver
  #fd-crumbs{display:flex;flex-wrap:wrap}
  .fd-file{grid-template-columns:auto minmax(0,1fr);overflow-wrap:anywhere}
 }
+
+.th-account:has(.th-build-stamp){flex-wrap:wrap;justify-content:flex-end;row-gap:3px}
+.th-build-stamp{flex-basis:100%;grid-column:1/-1;text-align:right;color:#b9c6db;font-size:.7rem;line-height:1.2;white-space:nowrap}

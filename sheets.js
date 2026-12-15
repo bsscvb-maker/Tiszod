@@ -132,6 +132,12 @@ function thSignIn() {
       thNeedsDriveConsent=false;
       const session = JSON.stringify({token:thToken,expiresAt:thExpiresAt,scope:response.scope});
       for(const kind of thSessionStores)thSessionStorage(kind,'setItem',TH_SESSION_KEY,session);
+      const home = new URL('./', location.href);
+      if (thSessionStores.some(kind => thSessionStorage(kind, 'getItem', TH_SESSION_KEY) === session) &&
+          location.pathname !== home.pathname && location.pathname !== home.pathname + 'index.html') {
+        location.replace(home.href);
+        return;
+      }
       thStatus('Opening your private workbook…');
       try {
         await thLoadWorkspace();
