@@ -681,7 +681,7 @@ document.addEventListener('close',e=>{if(e.target.tagName==='DIALOG')for(const [
 
 
 /* Load the iPhone-only finishing styles on every portal module. */
-(()=>{const link=document.createElement('link');link.rel='stylesheet';link.href='iphone-finish.css?v=20261205-mobile-audit';document.head.append(link)})();
+(()=>{const link=document.createElement('link');link.rel='stylesheet';link.href='iphone-finish.css?v=20261216-mobile-refinement';document.head.append(link)})();
 
 /* TisZod iPhone experience v1: isolated from iPad and desktop. */
 (()=>{

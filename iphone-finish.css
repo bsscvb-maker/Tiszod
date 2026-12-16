@@ -274,3 +274,75 @@
  #th-auth .th-auth-card{box-sizing:border-box;max-inline-size:100%;min-inline-size:0;padding:clamp(16px,5vw,32px)}
  #th-auth #th-sign-in{min-block-size:44px;font-size:16px}
 }
+
+
+/* Site-wide mobile refinement • 2026-12-16. Desktop rules remain unchanged. */
+@media (max-width:1024px){
+  body[data-th-page] :is(.th-app-main,.th-app>main,.th-page-content,.portal-section,.finance-wrap,.dashboard,.insurance-shell){min-width:0;max-width:100%;box-sizing:border-box}
+  body[data-th-page] :is(.panel,.finance-panel,.medical-panel,.portal-section-cards,.card-grid,.form-grid,.cp-grid,.cp-kpis) > *{min-width:0}
+  body[data-th-page] :is(.table-wrap,.table-scroll,.scroll,.chart-scroll,.history-table-wrap,.report-table,.bk-table-wrap,.credit-table-wrap){max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+  body[data-th-page] :is(.th-app-main,.th-page-content) iframe{max-width:100%;box-sizing:border-box}
+}
+@media (max-width:767px){
+  /* Reserve actual dock height plus the home-indicator inset. */
+  body.tz-phone-ready{padding-bottom:calc(94px + env(safe-area-inset-bottom,0px))!important}
+  body[data-th-page].tz-phone-ready .tz-phone-dock,.tz-standalone-dock{
+    box-sizing:border-box;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
+    position:fixed;inset:auto 0 0;z-index:95;gap:2px;
+    padding:7px max(5px,env(safe-area-inset-right,0px)) calc(7px + env(safe-area-inset-bottom,0px)) max(5px,env(safe-area-inset-left,0px));
+    background:#0e1a2b;border-top:1px solid #395374;
+    box-shadow:0 -8px 24px #0005;
+  }
+  body[data-th-page] .tz-phone-dock .tz-phone-tab,.tz-standalone-dock a{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    min-width:0;min-height:56px;padding:2px 0;box-sizing:border-box;
+    color:#c0d0e4!important;font:650 11px/1.2 system-ui,sans-serif!important;text-decoration:none!important;
+    text-align:center;white-space:nowrap;border-radius:10px;
+  }
+  body[data-th-page] .tz-phone-tab-icon,.tz-standalone-dock .tz-standalone-icon{
+    display:grid;place-items:center;font-size:23px;line-height:1;width:min(43px,100%);height:30px;
+  }
+  .tz-standalone-dock a[aria-current="page"]{color:#f0f6ff!important;background:#244b81}
+  body[data-th-page].th-mobile-menu-open .tz-phone-dock{visibility:hidden}
+  body.tz-standalone-top:not(.tz-phone-ready){padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))!important}
+  .tz-standalone-dock a:focus-visible{outline:3px solid #8cb8ff;outline-offset:-2px}
+  /* Keep the page title legible even with history controls and a narrow screen. */
+  body[data-th-page].tz-phone-ready .th-mobile-bar{
+    grid-template-columns:minmax(0,1fr) auto!important;
+    grid-template-areas:"title menu" "toolbar toolbar";gap:4px 10px!important;
+    padding:8px max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px))!important;
+    padding-top:calc(8px + env(safe-area-inset-top,0px))!important;
+  }
+  body[data-th-page].tz-phone-ready .th-mobile-bar .tz-phone-brand{display:none!important}
+  body[data-th-page].tz-phone-ready .th-mobile-title{grid-area:title;font-size:17px!important;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+  body[data-th-page].tz-phone-ready .th-mobile-menu{grid-area:menu;justify-self:end}
+  body[data-th-page].tz-phone-ready .th-mobile-toolbar{grid-area:toolbar;display:flex;flex-wrap:wrap;gap:6px}
+  body[data-th-page].tz-phone-ready .th-mobile-toolbar:empty{display:none}
+  body[data-th-page].tz-phone-ready .th-mobile-bar .th-build-stamp{grid-column:1/-1;justify-self:start;max-width:100%;white-space:normal;font-size:10px}
+  html:has(body.tz-phone-ready){scroll-padding-top:155px;scroll-padding-bottom:calc(94px + env(safe-area-inset-bottom,0px))}
+  body[data-th-page] :is(.th-page-content,.dashboard,.finance-wrap,.admin-main){min-width:0;max-width:100%;box-sizing:border-box}
+  body[data-th-page] :is(.portal-section-hero,.panel-heading,.section-heading,.finance-head,.medical-heading,.insurance-header){min-width:0;flex-wrap:wrap;gap:12px}
+  body[data-th-page] :is(.portal-section-hero,.panel-heading,.section-heading,.finance-head,.medical-heading,.insurance-header)>*{min-width:0;max-width:100%}
+  body[data-th-page] :is(.cp-kpis,.cp-grid,.cp-goals,.cp-form-grid,.cp-filters){grid-template-columns:minmax(0,1fr)!important;flex-wrap:wrap;min-width:0}
+  body[data-th-page] #career-portfolio :is(.cp-kpi,.cp-item,.cp-card){min-width:0;overflow-wrap:anywhere}
+  body[data-th-page] #career-portfolio :is(input,select,textarea){max-width:100%;min-width:0;box-sizing:border-box}
+  body[data-th-page] .tz-phone-subpage-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+  body[data-th-page] .tz-phone-subpage-actions :is(button,a){white-space:normal!important;text-align:center;min-height:44px!important}
+  /* Standalone pages and iframe tools: no forced portal shell, no embedded dock. */
+  body:not(.tz-phone-ready) :is(main,.wrap,.insurance-shell,.work-mast,.work-toolbar,.cards,.metrics,.actions,.form-grid,.filter-options,.shipment-toolbar){box-sizing:border-box;min-width:0;max-width:100%}
+  body:not(.tz-phone-ready) :is(.actions,.hero-actions,.toolbar,.work-actions,.work-toolbar,.work-email-actions,.shipment-toolbar,.fuel-year-bar){flex-wrap:wrap;gap:8px}
+  body:not(.tz-phone-ready) :is(.scroll,.table-wrap,.table-scroll,.chart-scroll){max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+  body:not(.tz-phone-ready) :is(.card,.metric,.task-row,.insurance-header,.insurance-policies,.shipment-toolbar)>*{min-width:0;max-width:100%}
+  body:not(.tz-phone-ready) :is(input,select,textarea){box-sizing:border-box;max-width:100%;font-size:16px!important}
+  body:not(.tz-phone-ready) :is(button,select,input[type=submit]){min-height:44px;touch-action:manipulation}
+  body:not(.tz-phone-ready) :is(dialog[open],#editor[open]){box-sizing:border-box;max-width:calc(100vw - 20px)!important;max-height:calc(100dvh - 24px)!important;overflow:auto}
+  body:not(.tz-phone-ready) :is(img,video,canvas){max-width:100%}
+  body[data-th-page="insurance"] .insurance-header{align-items:flex-start}
+  body[data-th-page="insurance"] .insurance-policies{grid-template-columns:minmax(0,1fr)!important}
+  body[data-th-page="insurance"] .insurance-shell{padding-inline:14px}
+}
+@media(max-width:360px){
+ body[data-th-page] .tz-phone-dock .tz-phone-tab,.tz-standalone-dock a{font-size:10px!important}
+ body[data-th-page] .tz-phone-subpage-actions{grid-template-columns:1fr}
+}
+@media(min-width:768px){.tz-standalone-dock{display:none!important}}
