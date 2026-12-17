@@ -350,7 +350,7 @@
     status.setAttribute('role', 'status');
     const image = document.createElement('img');
     image.alt = 'Screenshot of the original email';
-    image.style.cssText = 'display:block;max-width:100%;height:auto;margin:12px 0';
+    image.style.cssText = 'max-width:100%;height:auto;margin:12px 0';
     image.hidden = true;
     const picker = document.createElement('input');
     picker.type = 'file';
@@ -474,7 +474,12 @@
     get('workDetailTitle').textContent = item.title;
     const body = get('workDetailBody');
     body.replaceChildren(make('p', [item.status, addedLabel(item.added), item.due ? dateLabel(item.due) : 'No due date'].join(' · ')));
-    if (emailSource(item)) body.append(emailButton(item));
+    if (emailSource(item)) {
+      const preview = make('section', '', 'work-email-preview');
+      preview.setAttribute('aria-label', 'Email screenshot');
+      body.append(preview);
+      void loadEmail(item, preview);
+    }
     body.append(make('p', 'Category: ' + category(item)));
     if (item.task && item.notes) body.append(make('p', item.notes));
     if (item.updates?.length) {
