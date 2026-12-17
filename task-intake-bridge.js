@@ -12,7 +12,7 @@
   return result;
  }
  async function read() {
-  return (await request('/values/'+encodeURIComponent(tab+'A2:O'))).values||[];
+  return (await request('/values/'+encodeURIComponent(tab+'A2:P'))).values||[];
  }
  window.taskIntake={
   read,
