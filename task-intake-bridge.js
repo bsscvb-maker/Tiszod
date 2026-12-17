@@ -12,7 +12,7 @@
   return result;
  }
  async function read() {
-  return (await request('/values/'+encodeURIComponent(tab+'A2:N'))).values||[];
+  return (await request('/values/'+encodeURIComponent(tab+'A2:O'))).values||[];
  }
  window.taskIntake={
   read,
@@ -24,7 +24,31 @@
    if(!row?.[1])return null;
    try{return JSON.parse(row[1]);}catch{throw Error('This saved email preview could not be read.');}
   },
-  async update(id,{status,due,priority,category,reviewChoice,company,title}) {
+  async screenshot(id) {
+   const range = encodeURIComponent("'Email Previews'!A2:B");
+   const rows = (await request('/values/' + range)).values || [];
+   const key = id + ':screenshot';
+   const start = rows.findLastIndex(row => row[0] === key);
+   if (start < 0) return '';
+   const count = Number(rows[start][1]);
+   if (!Number.isInteger(count) || count < 1 || count > 26) return '';
+   const chunks = rows.slice(start + 1, start + count + 1);
+   if (chunks.length !== count || chunks.some((row, index) => row[0] !== key + ':' + index)) return '';
+   const data = chunks.map(row => row[1]).join('');
+   return /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(data) ? data : '';
+  },
+  async saveScreenshot(id, data) {
+   if (!/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(data) || data.length > 1040000) {
+    throw Error('Use a JPEG, PNG, or WebP screenshot smaller than 750 KB.');
+   }
+   const key = id + ':screenshot';
+   const chunks = data.match(/.{1,40000}/g);
+   const values = [[key, String(chunks.length)], ...chunks.map((chunk, index) => [key + ':' + index, chunk])];
+   await request('/values/' + encodeURIComponent("'Email Previews'!A:B") + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS', {
+    method:'POST', body:JSON.stringify({values})
+   });
+  },
+  async update(id,{status,due,priority,category,reviewChoice,company,title,notes}) {
    if(status!==undefined&&!['Needs review','Open','Done','Dismissed'].includes(status))throw Error('Choose a valid status.');
    if(due!==undefined&&due!==''&&!/^\d{4}-\d{2}-\d{2}$/.test(due))throw Error('Choose a valid date.');
    if(priority!==undefined&&!['High','Medium','Low'].includes(priority))throw Error('Choose a priority.');
@@ -33,6 +57,7 @@
    const rows=await read(),index=rows.findIndex(row=>row[0]===id);
    if(index<0)throw Error('Task is no longer available. Refresh and try again.');
    const row=index+2,data=[];
+   if(notes!==undefined)data.push({range:tab+'O'+row,values:[[notes]]});
    if(title!==undefined)data.push({range:tab+'C'+row,values:[[title.trim()]]});
    if(status!==undefined)data.push({range:tab+'G'+row,values:[[status]]});
    if(reviewChoice!==undefined)data.push({range:tab+'M'+row,values:[[reviewChoice]]});
