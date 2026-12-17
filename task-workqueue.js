@@ -238,7 +238,7 @@
     const priority = get('workPriority').value;
     const visible = items.filter(item => inScope(item)
       && (!priority || item.priority === priority)
-      && [item.title, item.notes, category(item)].filter(Boolean).join(' ').toLowerCase().includes(query)
+      && [item.title, item.description, item.notes, category(item)].filter(Boolean).join(' ').toLowerCase().includes(query)
     ).sort(compare);
 
     const results = get('workResults');
@@ -351,6 +351,20 @@
     const image = document.createElement('img');
     image.alt = 'Screenshot of the original email';
     image.style.cssText = 'max-width:100%;height:auto;margin:12px 0';
+    const viewport = make('div', '', 'work-screenshot-viewport');
+    viewport.append(image);
+    const zoom = make('button', 'Enlarge screenshot', 'work-view-email');
+    zoom.type = 'button';
+    zoom.hidden = true;
+    zoom.setAttribute('aria-pressed', 'false');
+    zoom.onclick = () => {
+      const enlarged = zoom.getAttribute('aria-pressed') === 'true';
+      zoom.setAttribute('aria-pressed', String(!enlarged));
+      zoom.textContent = enlarged ? 'Enlarge screenshot' : 'Fit screenshot';
+      image.style.maxWidth = enlarged ? '100%' : 'none';
+      image.style.width = enlarged ? '' : Math.round(image.naturalWidth * 1.5) + 'px';
+      if (enlarged) viewport.scrollLeft = 0;
+    };
     image.hidden = true;
     const picker = document.createElement('input');
     picker.type = 'file';
@@ -360,7 +374,7 @@
     const paste = make('button', 'Paste screenshot', 'work-view-email');
     paste.type = 'button';
     const show = data => {
-      image.hidden = !data;
+      image.hidden = zoom.hidden = !data;
       if (data) image.src = data;
       status.textContent = data ? '' : 'No screenshot saved. Paste or upload a screenshot of the email.';
     };
@@ -403,7 +417,7 @@
       }
     };
     picker.disabled = paste.disabled = true;
-    preview.replaceChildren(image, status, label, paste);
+    preview.replaceChildren(zoom, viewport, status, label, paste);
     try {
       if (!api?.screenshot) throw Error('Reconnect to the portal to load this screenshot.');
       show(await api.screenshot(item.id));
@@ -474,6 +488,7 @@
     get('workDetailTitle').textContent = item.title;
     const body = get('workDetailBody');
     body.replaceChildren(make('p', [item.status, addedLabel(item.added), item.due ? dateLabel(item.due) : 'No due date'].join(' · ')));
+    if (item.description) body.append(make('p', item.description, 'work-review-description'));
     if (emailSource(item)) {
       const preview = make('section', '', 'work-email-preview');
       preview.setAttribute('aria-label', 'Email screenshot');
@@ -631,6 +646,7 @@
       }
     };
     task.append(title);
+    if (item.description) task.append(make('p', item.description, 'work-review-description'));
     if (emailSource(item)) task.append(emailButton(item));
     const [date, time] = addedColumns(item.added);
     const added = make('span', date, 'work-added');
@@ -784,10 +800,10 @@
       const rows = await api.read();
       if (revision !== intakeRevision) return;
       const unique = new Map();
-      for (const [id, source, title, , due, link, status, added, priority, evidence, evidenceLink, project, decision, company, notes] of rows) {
+      for (const [id, source, title, , due, link, status, added, priority, evidence, evidenceLink, project, decision, company, notes, description] of rows) {
         if (!id || !title || unique.has(id)) continue;
         const reviewChoice = decision || (status === 'Open' || status === 'Done' ? 'Accepted' : 'Needs review');
-        unique.set(id, {id, source, title, added, due, link, status, project, company, evidence, evidenceLink, notes,
+        unique.set(id, {id, source, title, added, due, link, status, project, company, evidence, evidenceLink, notes, description,
           priority:intakePriorities[priority] || 'tier3', reviewChoice, review:reviewChoice === 'Needs review', complete:status === 'Done'});
 
       }
