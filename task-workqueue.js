@@ -295,57 +295,9 @@
     return Boolean(item.id && /^https:\/\/mail\.google\.com\//i.test(item.link || ''));
   }
 
-  function emailExcerpt(message) {
-    const text = (message?.summary || message?.text || '').replace(/\s+/g, ' ').trim();
-    return text.length > 240 ? text.slice(0, 240).replace(/\s+\S*$/, '') + '…' : text;
-  }
-
-  function renderEmailImage(message) {
-    const canvas = document.createElement('canvas');
-    const context = canvas.getContext('2d');
-    const width = 820;
-    const padding = 32;
-    const sections = [
-      { text: message.subject || '(No subject)', font: 'bold 24px system-ui', height: 34 },
-      { text: [message.sender, message.date].filter(Boolean).join(' · '), font: '15px system-ui', height: 24 },
-      { text: message.text, font: '17px system-ui', height: 26 }
-    ].map(section => {
-      context.font = section.font;
-      const lines = section.text.split(/\r?\n/).flatMap(paragraph => {
-        const wrapped = [];
-        let line = '';
-        for (const character of paragraph) {
-          if (context.measureText(line + character).width > width - 2 * padding) {
-            const space = line.lastIndexOf(' ');
-            wrapped.push(space > 0 ? line.slice(0, space) : line);
-            line = space > 0 ? line.slice(space + 1) : '';
-          }
-          line += character;
-        }
-        return [...wrapped, line];
-      });
-      return { ...section, lines };
-    });
-    canvas.width = width;
-    canvas.height = 2 * padding + sections.reduce((height, section) => height + 12 + section.height * section.lines.length, 0);
-    context.fillStyle = '#ffffff';
-    context.fillRect(0, 0, width, canvas.height);
-    context.fillStyle = '#152133';
-    context.textBaseline = 'top';
-    let top = padding;
-    for (const section of sections) {
-      context.font = section.font;
-      for (const line of section.lines) {
-        context.fillText(line, padding, top);
-        top += section.height;
-      }
-      top += 12;
-    }
-    return canvas.toDataURL('image/png');
-  }
-
   function openEmail(item) {
     const dialog = get('workEmail');
+    get('workEmailTitle').textContent = 'Email screenshot';
     const content = get('workEmailBody');
     const original = get('workEmailOriginal');
     const preview = make('div', 'Loading email…', 'work-email-preview');
@@ -393,50 +345,78 @@
   }
 
   async function loadEmail(item, preview) {
-    try {
-      const api = service();
-      if (!api?.preview) throw Error('Reconnect to the portal to load this email.');
-      const snapshot = await api.preview(item.id);
-      if (!preview.isConnected) return;
-      if (!snapshot?.messages?.length) {
-        preview.replaceChildren(make('p', item.title), make('p',
-          'There’s no saved copy for this task. Try opening the original in its Gmail account.'));
+    const api = service();
+    const status = make('p', 'Loading screenshot…');
+    status.setAttribute('role', 'status');
+    const image = document.createElement('img');
+    image.alt = 'Screenshot of the original email';
+    image.style.cssText = 'display:block;max-width:100%;height:auto;margin:12px 0';
+    image.hidden = true;
+    const picker = document.createElement('input');
+    picker.type = 'file';
+    picker.accept = 'image/jpeg,image/png,image/webp';
+    const label = make('label', 'Add or replace screenshot');
+    label.append(picker);
+    const paste = make('button', 'Paste screenshot', 'work-view-email');
+    paste.type = 'button';
+    const show = data => {
+      image.hidden = !data;
+      if (data) image.src = data;
+      status.textContent = data ? '' : 'No screenshot saved. Paste or upload a screenshot of the email.';
+    };
+    let saving = false;
+    async function save(file) {
+      if (!file || saving) return;
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 750000) {
+        status.textContent = 'Use a JPEG, PNG, or WebP screenshot smaller than 750 KB.';
         return;
       }
-
-      const latest = snapshot.messages.at(-1);
-      const overview = make('section', '', 'work-email-overview');
-      overview.append(make('h3', latest.subject || '(No subject)'));
-      const excerpt = emailExcerpt(latest);
-      if (excerpt) overview.append(make('p', excerpt));
-      preview.replaceChildren(overview);
-      for (const message of snapshot.messages.slice().reverse()) {
-        const card = make('article', '', 'work-email-card');
-        card.append(make('h3', message.subject || '(No subject)'));
-        card.append(make('p', [message.sender, message.date].filter(Boolean).join(' · '), 'work-email-meta'));
-        card.append(make('div', message.text || 'No readable message text.', 'work-email-text'));
-        if (message.text) {
-          const image = document.createElement('img');
-          image.src = renderEmailImage(message);
-          image.alt = 'Email image preview';
-          image.style.cssText = 'display:block;max-width:100%;height:auto;margin:12px 0';
-          const download = make('a', 'Download email image', 'work-view-email');
-          download.href = image.src;
-          download.download = 'email-preview.png';
-          card.querySelector('.work-email-text').hidden = true;
-          card.append(image, download);
-        }
-        preview.append(card);
+      saving = picker.disabled = paste.disabled = true;
+      status.textContent = 'Saving screenshot…';
+      try {
+        const data = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(Error('Could not read the screenshot.'));
+          reader.readAsDataURL(file);
+        });
+        await api.saveScreenshot(item.id, data);
+        show(data);
+        status.textContent = 'Screenshot saved.';
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        saving = picker.disabled = paste.disabled = false;
+        picker.value = '';
       }
+    }
+    picker.onchange = () => void save(picker.files[0]);
+    paste.onclick = () => {
+      paste.focus();
+      status.textContent = 'Press Ctrl+V or Command+V to paste the screenshot.';
+    };
+    paste.onpaste = event => {
+      const file = [...event.clipboardData.files].find(file => file.type.startsWith('image/'));
+      if (file) {
+        event.preventDefault();
+        void save(file);
+      }
+    };
+    picker.disabled = paste.disabled = true;
+    preview.replaceChildren(image, status, label, paste);
+    try {
+      if (!api?.screenshot) throw Error('Reconnect to the portal to load this screenshot.');
+      show(await api.screenshot(item.id));
+      picker.disabled = paste.disabled = false;
     } catch (error) {
-      if (preview.isConnected) preview.textContent = error.message || 'Could not load this email. Try opening it in Gmail.';
+      status.textContent = error.message;
     }
   }
 
   function emailButton(item) {
-    const button = make('button', 'View email', 'work-view-email');
+    const button = make('button', 'View screenshot', 'work-view-email');
     button.type = 'button';
-    button.setAttribute('aria-label', 'View email for ' + item.title);
+    button.setAttribute('aria-label', 'View screenshot for ' + item.title);
     button.onclick = () => openEmail(item);
     return button;
   }
@@ -466,7 +446,8 @@
         || (adjustments.priority && saved[8] !== adjustments.priority)
         || (adjustments.category !== undefined && (saved[11] || '') !== adjustments.category)
         || (adjustments.reviewChoice !== undefined && saved[12] !== adjustments.reviewChoice)
-        || (adjustments.company !== undefined && saved[13] !== adjustments.company)) {
+        || (adjustments.company !== undefined && saved[13] !== adjustments.company)
+        || (adjustments.notes !== undefined && (saved[14] || '') !== adjustments.notes)) {
         throw new Error('The change could not be verified. Refresh and try again.');
       }
       if (adjustments.title !== undefined) item.title = adjustments.title;
@@ -475,6 +456,7 @@
       if (adjustments.category !== undefined) item.project = adjustments.category;
       if (adjustments.company !== undefined) item.company = adjustments.company;
       if (adjustments.reviewChoice !== undefined) item.reviewChoice = adjustments.reviewChoice;
+      if (adjustments.notes !== undefined) item.notes = adjustments.notes;
       item.status = saved[6];
       item.complete = saved[6] === 'Done';
       item.review = item.reviewChoice === 'Needs review';
@@ -494,9 +476,10 @@
     body.replaceChildren(make('p', [item.status, addedLabel(item.added), item.due ? dateLabel(item.due) : 'No due date'].join(' · ')));
     if (emailSource(item)) body.append(emailButton(item));
     body.append(make('p', 'Category: ' + category(item)));
-    if (item.notes) body.append(make('p', item.notes));
+    if (item.task && item.notes) body.append(make('p', item.notes));
     if (item.updates?.length) {
       const updates = make('details', '', 'work-source');
+      updates.open = true;
       updates.append(make('summary', 'Progress notes (' + item.updates.length + ')'));
       for (const update of [...item.updates].reverse()) {
         updates.append(make('p', noteStamp(update.at) + ' · ' + update.text));
@@ -532,6 +515,13 @@
       Object.keys(intakePriorities).forEach(value => priority.add(new Option(value)));
       priority.value = priorityLabels[item.priority] || 'Medium';
       priorityLabel.append(priority);
+      const notesLabel = make('label', 'Notes ');
+      const notes = document.createElement('textarea');
+      notes.rows = 5;
+      notes.maxLength = 10000;
+      notes.value = item.notes || '';
+      notes.style.cssText = 'display:block;width:100%;resize:vertical';
+      notesLabel.append(notes);
       const save = make('button', 'Save changes');
       save.type = 'button';
       const feedback = make('p', '', 'work-edit-feedback');
@@ -546,6 +536,7 @@
         const adjustments = {
           title: title === item.title ? undefined : title,
           due: due.value === (item.due || '') ? undefined : due.value,
+          notes: notes.value === (item.notes || '') ? undefined : notes.value,
           priority: priority.value === (priorityLabels[item.priority] || 'Medium') ? undefined : priority.value
         };
         if (Object.values(adjustments).every(value => value === undefined)) {
@@ -564,7 +555,7 @@
           save.disabled = false;
         }
       };
-      body.append(make('h3', 'Update task'), titleLabel, dueLabel, priorityLabel, save, feedback);
+      body.append(make('h3', 'Update task'), titleLabel, dueLabel, priorityLabel, notesLabel, save, feedback);
     }
     const dialog = get('workDetails');
     if (!dialog.open) dialog.showModal();
@@ -788,10 +779,10 @@
       const rows = await api.read();
       if (revision !== intakeRevision) return;
       const unique = new Map();
-      for (const [id, source, title, , due, link, status, added, priority, evidence, evidenceLink, project, decision, company] of rows) {
+      for (const [id, source, title, , due, link, status, added, priority, evidence, evidenceLink, project, decision, company, notes] of rows) {
         if (!id || !title || unique.has(id)) continue;
         const reviewChoice = decision || (status === 'Open' || status === 'Done' ? 'Accepted' : 'Needs review');
-        unique.set(id, {id, source, title, added, due, link, status, project, company, evidence, evidenceLink,
+        unique.set(id, {id, source, title, added, due, link, status, project, company, evidence, evidenceLink, notes,
           priority:intakePriorities[priority] || 'tier3', reviewChoice, review:reviewChoice === 'Needs review', complete:status === 'Done'});
 
       }
