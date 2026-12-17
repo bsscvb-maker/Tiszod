@@ -14,31 +14,46 @@
  async function read() {
   return (await request('/values/'+encodeURIComponent(tab+'A2:P'))).values||[];
  }
+ const imageDataPattern = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/;
+ let previewRead;
+ function readPreviewRows() {
+  if (!previewRead) {
+   const range = encodeURIComponent("'Email Previews'!A2:B");
+   previewRead = request('/values/' + range)
+    .then(result => result.values || [])
+    .finally(() => { previewRead = undefined; });
+  }
+  return previewRead;
+ }
  window.taskIntake={
   read,
   ready: thAuthorized,
   async preview(id) {
    if(!id)return null;
-   const rows=(await request('/values/'+encodeURIComponent("'Email Previews'!A2:B"))).values||[];
+   const rows=await readPreviewRows();
    const row=rows.find(row=>row[0]===id);
    if(!row?.[1])return null;
    try{return JSON.parse(row[1]);}catch{throw Error('This saved email preview could not be read.');}
   },
   async screenshot(id) {
-   const range = encodeURIComponent("'Email Previews'!A2:B");
-   const rows = (await request('/values/' + range)).values || [];
+   const rows = await readPreviewRows();
    const key = id + ':screenshot';
-   const start = rows.findLastIndex(row => row[0] === key);
-   if (start < 0) return '';
-   const count = Number(rows[start][1]);
-   if (!Number.isInteger(count) || count < 1 || count > 26) return '';
-   const chunks = rows.slice(start + 1, start + count + 1);
-   if (chunks.length !== count || chunks.some((row, index) => row[0] !== key + ':' + index)) return '';
-   const data = chunks.map(row => row[1]).join('');
-   return /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(data) ? data : '';
+   let found = false;
+   for (let start = rows.length - 1; start >= 0; start--) {
+    if (rows[start][0] !== key) continue;
+    found = true;
+    const count = Number(rows[start][1]);
+    if (!Number.isInteger(count) || count < 1 || count > 26) continue;
+    const chunks = rows.slice(start + 1, start + count + 1);
+    if (chunks.length !== count || chunks.some((row, index) => row[0] !== key + ':' + index || !row[1])) continue;
+    const data = chunks.map(row => row[1]).join('');
+    if (imageDataPattern.test(data)) return data;
+   }
+   if (found) throw Error('The screenshot saved for this task is incomplete.');
+   return '';
   },
   async saveScreenshot(id, data) {
-   if (!/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(data) || data.length > 1040000) {
+   if (!imageDataPattern.test(data) || data.length > 1040000) {
     throw Error('Use a JPEG, PNG, or WebP screenshot smaller than 750 KB.');
    }
    const key = id + ':screenshot';

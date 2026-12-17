@@ -302,7 +302,9 @@
     const original = get('workEmailOriginal');
     const preview = make('div', 'Loading email…', 'work-email-preview');
     preview.setAttribute('aria-live', 'polite');
-    content.replaceChildren(preview);
+    content.replaceChildren();
+    if (item.description) content.append(make('p', item.description, 'work-review-description'));
+    content.append(preview);
     original.href = item.link;
 
     const remove = get('workEmailDelete');
@@ -373,11 +375,25 @@
     label.append(picker);
     const paste = make('button', 'Paste screenshot', 'work-view-email');
     paste.type = 'button';
-    const show = data => {
-      image.hidden = zoom.hidden = !data;
-      if (data) image.src = data;
-      status.textContent = data ? '' : 'No screenshot saved. Paste or upload a screenshot of the email.';
-    };
+    const retry = make('button', 'Retry loading screenshot', 'work-view-email');
+    retry.type = 'button';
+    retry.hidden = true;
+    async function show(data) {
+      image.hidden = zoom.hidden = true;
+      if (!data) {
+        image.removeAttribute('src');
+        status.textContent = 'No screenshot saved for this task. Paste or upload the original email screenshot.';
+        return;
+      }
+      image.src = data;
+      try {
+        await image.decode();
+      } catch {
+        throw Error('The saved screenshot could not be displayed. Upload a replacement.');
+      }
+      image.hidden = zoom.hidden = false;
+      status.textContent = '';
+    }
     let saving = false;
     async function save(file) {
       if (!file || saving) return;
@@ -385,7 +401,7 @@
         status.textContent = 'Use a JPEG, PNG, or WebP screenshot smaller than 750 KB.';
         return;
       }
-      saving = picker.disabled = paste.disabled = true;
+      saving = picker.disabled = paste.disabled = retry.disabled = true;
       status.textContent = 'Saving screenshot…';
       try {
         const data = await new Promise((resolve, reject) => {
@@ -394,13 +410,17 @@
           reader.onerror = () => reject(Error('Could not read the screenshot.'));
           reader.readAsDataURL(file);
         });
+        const candidate = new Image();
+        candidate.src = data;
+        await candidate.decode();
         await api.saveScreenshot(item.id, data);
-        show(data);
+        await show(data);
+        retry.hidden = true;
         status.textContent = 'Screenshot saved.';
       } catch (error) {
         status.textContent = error.message;
       } finally {
-        saving = picker.disabled = paste.disabled = false;
+        saving = picker.disabled = paste.disabled = retry.disabled = false;
         picker.value = '';
       }
     }
@@ -416,15 +436,23 @@
         void save(file);
       }
     };
-    picker.disabled = paste.disabled = true;
-    preview.replaceChildren(zoom, viewport, status, label, paste);
-    try {
-      if (!api?.screenshot) throw Error('Reconnect to the portal to load this screenshot.');
-      show(await api.screenshot(item.id));
-      picker.disabled = paste.disabled = false;
-    } catch (error) {
-      status.textContent = error.message;
+    async function readScreenshot() {
+      retry.hidden = true;
+      picker.disabled = paste.disabled = true;
+      status.textContent = 'Loading screenshot…';
+      try {
+        if (!api?.screenshot) throw Error('Reconnect to the portal to load this screenshot.');
+        await show(await api.screenshot(item.id));
+      } catch (error) {
+        status.textContent = error.message;
+        retry.hidden = false;
+      } finally {
+        picker.disabled = paste.disabled = !api?.saveScreenshot;
+      }
     }
+    retry.onclick = () => void readScreenshot();
+    preview.replaceChildren(zoom, viewport, status, retry, label, paste);
+    await readScreenshot();
   }
 
   function emailButton(item) {
