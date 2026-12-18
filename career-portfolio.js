@@ -22,7 +22,19 @@ function selected(){const mode=$('range').value, d=$('filterdate').value||today(
 function render(){const rows=selected(),tags=new Map();for(const x of rows)for(const k of new Set(String(x.v[5]||'').split(',').map(t=>t.trim()).filter(Boolean)))tags.set(k,(tags.get(k)||0)+1);
 $('count').textContent=rows.length;$('completed').textContent=rows.filter(x=>x.v[6]==='Completed').length;$('skills').textContent=tags.size;
 $('breakdown').replaceChildren();for(const [name,n] of [...tags].sort((a,b)=>b[1]-a[1]).slice(0,16)){const item=document.createElement('div');item.textContent=name+' — '+n+' entries';$('breakdown').append(item)}
-$('list').replaceChildren();for(const {v} of rows){const item=document.createElement('article');item.className='cp-record';const h=document.createElement('h3');h.textContent=v[3]||'Untitled';const meta=document.createElement('small');meta.textContent=[v[2],v[1],v[4],v[6],v[9]].filter(Boolean).join(' · ');const p=document.createElement('p');p.textContent=v[7]||'';const s=document.createElement('p');s.textContent=(v[5]?'Skills: '+v[5]:'')+(v[8]?' · Next: '+v[8]:'');const edit=document.createElement('button');edit.type='button';edit.textContent='Edit';edit.onclick=()=>editRecord(v);const evidence=document.createElement('p');evidence.textContent=[v[11]?'Evidence: '+v[11]:'',v[12]||v[13]?'Estimated external price (USD): '+(v[12]||'—')+'–'+(v[13]||'—'):'',v[14]?'Verified avoided cost (USD): '+v[14]:'',v[15]?'Verified recurring hours/month: '+v[15]:'',v[16]?'Verification: '+v[16]:''].filter(Boolean).join(' · ');item.append(h,meta,p,s,evidence,edit);$('list').append(item)}
+$('list').replaceChildren();
+const groups=new Map();
+const dateFormat=new Intl.DateTimeFormat('en-US',{dateStyle:'full',timeZone:'UTC'});
+for(const {v} of rows){
+const date=String(v[2]||'').trim();
+let group=groups.get(date);
+if(!group){
+ const section=document.createElement('section');section.className='cp-day';
+ const day=document.createElement('h3');
+ const parsed=/^\d{4}-\d{2}-\d{2}$/.test(date)?new Date(date+'T12:00:00Z'):null;
+ day.textContent=parsed&&!Number.isNaN(parsed.getTime())?dateFormat.format(parsed):date||'Undated';
+ section.append(day);$('list').append(section);groups.set(date,section);group=section;
+}const item=document.createElement('article');item.className='cp-record';const h=document.createElement('h4');h.textContent=v[3]||'Untitled';const meta=document.createElement('small');meta.textContent=[v[2],v[1],v[4],v[6],v[9]].filter(Boolean).join(' · ');const p=document.createElement('p');p.textContent=v[7]||'';const s=document.createElement('p');s.textContent=(v[5]?'Skills: '+v[5]:'')+(v[8]?' · Next: '+v[8]:'');const edit=document.createElement('button');edit.type='button';edit.textContent='Edit';edit.onclick=()=>editRecord(v);const evidence=document.createElement('p');evidence.textContent=[v[11]?'Evidence: '+v[11]:'',v[12]||v[13]?'Estimated external price (USD): '+(v[12]||'—')+'–'+(v[13]||'—'):'',v[14]?'Verified avoided cost (USD): '+v[14]:'',v[15]?'Verified recurring hours/month: '+v[15]:'',v[16]?'Verification: '+v[16]:''].filter(Boolean).join(' · ');item.append(h,meta,p,s,evidence,edit);group.append(item)}
 if(!rows.length){const el=document.createElement('p');el.textContent=thAuthorized()?'No entries for this selection.':'Sign in to view your portfolio.';$('list').append(el)}}
 function reset(){editing='';$('entry').reset();$('date').value=today();$('save').textContent='Save accomplishment'}
 function editRecord(v){editing=v[0];for(const [i,field] of [[1,'period'],[2,'date'],[3,'title'],[4,'project'],[5,'tags'],[6,'state'],[7,'details'],[8,'next'],[11,'evidence'],[12,'low'],[13,'high'],[14,'avoid'],[15,'hours'],[16,'verify']])$(field).value=v[i]||'';$('save').textContent='Save changes';$('entry').scrollIntoView({behavior:'smooth',block:'start'});}
