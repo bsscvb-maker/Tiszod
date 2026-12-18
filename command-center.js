@@ -68,7 +68,7 @@
  values.cash.value.textContent=checking.value===null?'—':money(checking.value);
  values.cash.value.dataset.tone=checking.value===null?'neutral':checking.value>0?'positive':checking.value<0?'negative':'neutral';
  facts('cash',['Checking available: '+(checking.value===null?'unavailable':money(checking.value)), 'Savings: '+(savings.value===null?'unavailable':money(savings.value)),
-  ...(checking.value===null?[]:[checking.source+(checking.at?' · '+stamp(checking.at):'')])]);
+  ...(checking.value===null||checking.source==='Estimated from ledger'?[]:[checking.source+(checking.at?' · '+stamp(checking.at):'')])]);
  if(checking.value!==null){const p=Math.min(100,Math.max(0,checking.value));fill.style.width=p+'%';track.setAttribute('aria-valuenow',String(p));track.setAttribute('aria-valuetext',money(checking.value)+' available toward $100');goalNote.textContent=money(checking.value)+' available in checking · '+(checking.value>=100?'Goal met — keep the buffer.':money(Math.max(0,100-checking.value))+' to reach your $100 buffer.');goal.dataset.met=String(checking.value>=100)}
  else goalNote.textContent='Available checking balance unavailable. Open Finance to review it.';
  if(checking.value===null)throw Error('Available balance unavailable');
