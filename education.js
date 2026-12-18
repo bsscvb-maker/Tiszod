@@ -35,7 +35,7 @@ if(careerMode){
  $('education-add').hidden=careerLanding||careerPortfolio;
  if(careerPortfolio){
   document.title='TisZod · Accomplishments & Skills';
-  document.querySelector('.th-app-topbar small').textContent='Accomplishments & Skills';
+  document.querySelector('.th-app-topbar strong').textContent='Accomplishments & Skills';
   $('education-refresh').hidden=true;
   $('education-status').hidden=true;
   document.querySelector('.education-toolbar').hidden=true;
