@@ -6,7 +6,8 @@ const viewMode=pageParams.get('view');
 let manualToEdit=pageParams.get('editManual');
 const careerMode=location.pathname.endsWith('/career.html');
 const bookMode=!careerMode&&viewMode==='books';
-const careerLanding=careerMode&&viewMode!=='saved';
+const careerPortfolio=careerMode&&(viewMode==='portfolio'||(!viewMode&&location.hash==='#career-portfolio'));
+const careerLanding=careerMode&&!careerPortfolio&&viewMode!=='saved';
 const dedicated=bookMode||careerMode;
 const {owner,isBook,isCareer,isManual,manualDriveLink,readRecords}=thLibraryBooks;
 if(bookMode){
@@ -31,7 +32,15 @@ if(careerMode){
  if(search)search.hidden=!careerLanding;
  $('career-view-link').href=careerLanding?'?view=saved':'career.html';
  $('career-view-link').textContent=careerLanding?'Saved documents':'Back to Career';
- $('education-add').hidden=careerLanding;
+ $('education-add').hidden=careerLanding||careerPortfolio;
+ if(careerPortfolio){
+  document.title='TisZod · Accomplishments & Skills';
+  document.querySelector('.th-app-topbar small').textContent='Accomplishments & Skills';
+  $('education-refresh').hidden=true;
+  $('education-status').hidden=true;
+  document.querySelector('.education-toolbar').hidden=true;
+  $('career-portfolio')?.removeAttribute('hidden');
+ }else $('career-portfolio')?.remove();
  $('education-add').textContent='+ Add career document';
  $('education-category').closest('label').hidden=true;
  $('education-form').elements.person.closest('label').hidden=true;
@@ -172,6 +181,11 @@ async function loadCareerFolder(){
    const card=thDriveRecords.card(record);
    cards.append(card);
   }
+  cards.append(thDriveRecords.card({
+   name:'Accomplishments & Skills',folder:true,kindLabel:'Portfolio',
+   directReader:true,readerUrl:'career.html?view=portfolio',
+   coverPath:['Accomplishments & Skills'],coverFor:()=> 'assets/career/folders/projects.webp'
+  }));
   status.textContent=entries.length?'':'No folders or documents are available here yet.';
   host.replaceChildren(cards,status);
   $('th-connection').textContent='Private Drive connected';
@@ -199,7 +213,7 @@ async function loadPortraits(){
   }
  }catch{}
 }
-window.thStart=async()=>{if(careerLanding){await loadCareerFolder();return;}await loadHiddenPeople();records=await readRecords();if(!ready){const person=pageParams.get('person'),query=pageParams.get('q');if(!dedicated&&Object.hasOwn(personLabels,person)&&!hiddenPeople.has(person))selectedPerson=person;if(query&&(careerMode||selectedPerson))$('education-search').value=query.slice(0,120);}const folderSelect=$('education-folder'),prior=folderSelect.value;folderSelect.innerHTML='<option value="">All folders</option>'+[...new Set(records.map(r=>r.data.folder).filter(Boolean))].sort().map(f=>'<option value="'+esc(f)+'">'+esc(f)+'</option>').join('');folderSelect.value=prior;ready=true;render();if(!dedicated)void loadPortraits();message(bookMode?'Private book collection connected.':careerMode?'Private career records connected.':'Private education records connected.');$('th-connection').textContent='Private workbook connected';
+window.thStart=async()=>{if(careerPortfolio)return;if(careerLanding){await loadCareerFolder();return;}await loadHiddenPeople();records=await readRecords();if(!ready){const person=pageParams.get('person'),query=pageParams.get('q');if(!dedicated&&Object.hasOwn(personLabels,person)&&!hiddenPeople.has(person))selectedPerson=person;if(query&&(careerMode||selectedPerson))$('education-search').value=query.slice(0,120);}const folderSelect=$('education-folder'),prior=folderSelect.value;folderSelect.innerHTML='<option value="">All folders</option>'+[...new Set(records.map(r=>r.data.folder).filter(Boolean))].sort().map(f=>'<option value="'+esc(f)+'">'+esc(f)+'</option>').join('');folderSelect.value=prior;ready=true;render();if(!dedicated)void loadPortraits();message(bookMode?'Private book collection connected.':careerMode?'Private career records connected.':'Private education records connected.');$('th-connection').textContent='Private workbook connected';
  if(bookMode&&manualToEdit){
   const id=manualToEdit;
   manualToEdit=null;
