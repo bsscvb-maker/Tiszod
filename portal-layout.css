@@ -66,3 +66,14 @@ body[data-th-page]:not([data-th-page="garage"]) :is(button,.th-nav-link){touch-a
 body[data-th-page]:not([data-th-page="garage"]) :is(.th-module-card,.portal-section-cards .tile):active{transform:scale(.985)}
 }
 @media(prefers-reduced-motion:reduce){body[data-th-page]:not([data-th-page="garage"]) :is(.th-module-card,.portal-section-cards .tile,.info-card,.finance-panel,.medical-panel){transition:none}}
+
+/* Shared shell refinement, preserving page-specific layouts and mobile drawer. */
+body[data-th-page] .th-sidebar{background:linear-gradient(180deg,#111c2d,#0c1421);border-color:#345977}
+body[data-th-page] .th-sidebar .th-nav-link.active{background:linear-gradient(100deg,#19434f,#1a3155);box-shadow:inset 3px 0 #6ddac9}
+body[data-th-page] .th-sidebar .th-nav-link:hover{background-color:#1d314b}
+body[data-th-page] .th-app-topbar{background:#111b2b;border-bottom-color:#345977}
+body[data-th-page] .th-search-results a:focus-visible{background:#203b68;outline:2px solid #8be9d4;outline-offset:-2px}
+body[data-th-page] :is(input,select,textarea):focus-visible{outline:2px solid #8be9d4;outline-offset:2px}
+body[data-th-page] .th-sidebar nav{scrollbar-width:thin;scrollbar-color:#39566f transparent}
+@media(max-width:767px){body[data-th-page] .th-sidebar nav .th-nav-link{min-height:44px}}
+@media(prefers-reduced-motion:reduce){body[data-th-page] .th-sidebar .th-nav-link{transition:none}}
