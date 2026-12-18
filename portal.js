@@ -339,7 +339,54 @@ function portalNavBadge(color,glyph){return `<svg viewBox="0 0 32 32" width="100
   nav.replaceChildren();for(const [name,paths]of order){const items=paths.map(p=>links.get(p)).filter(Boolean);if(!items.length)continue;const label=document.createElement('div');label.className='th-nav-label'+(name==='System'?' th-system-label':'');label.textContent=name;nav.append(label);if(name==='System')nav.append(...extras);nav.append(...items)}
  }
  const header=document.querySelector('.th-app-topbar');
- if(header&&nav){const search=document.createElement('div');search.className='th-module-search';const input=document.createElement('input');input.type='search';input.placeholder='Search modules…';input.setAttribute('aria-label','Search TisZod modules');const results=document.createElement('div');results.className='th-search-results';results.hidden=true;search.append(input,results);header.insertBefore(search,header.querySelector('.th-account')||null);input.oninput=()=>{results.replaceChildren();const q=input.value.trim().toLowerCase();if(!q){results.hidden=true;return}for(const a of nav.querySelectorAll('a'))if(a.textContent.toLowerCase().includes(q)){const link=document.createElement('a');link.href=a.getAttribute('href');link.textContent=a.textContent.trim();results.append(link)}if(!results.children.length){const p=document.createElement('p');p.textContent='No matching modules';results.append(p)}results.hidden=false};input.onkeydown=e=>{if(e.key==='Escape'){results.hidden=true;input.blur()}};document.addEventListener('click',e=>{if(!search.contains(e.target))results.hidden=true})}
+ if(header&&nav){
+  const search=document.createElement('div');search.className='th-module-search';
+  const input=document.createElement('input');input.type='search';input.placeholder='Find a module or record…';input.setAttribute('aria-label','Search TisZod modules and record categories');input.setAttribute('aria-expanded','false');input.setAttribute('aria-controls','th-global-search-results');
+  const results=document.createElement('div');results.className='th-search-results';results.id='th-global-search-results';results.hidden=true;results.setAttribute('aria-label','Search results');search.append(input,results);
+  header.insertBefore(search,header.querySelector('.th-account')||null);
+  const extra=[
+   ['Career accomplishments','career.html?view=portfolio','skills daily work history portfolio professional achievements reviews accomplishments'],
+   ['Bills & Notices','bills-and-notices.html','invoice receipts creditors correspondence tax notices bills irs'],
+   ['Bankruptcy','bk.html','chapter 13 repayment trustee bankruptcy plan legal'],
+   ['Vehicles','vehicles.html','cars trucks motorcycle mileage maintenance garage'],
+   ['Appointments','appointments.html','calendar schedule meetings reminders'],
+   ['Task Tracker','plan-tracker.html','todo priorities task due overdue follow up'],
+   ['Finance','finance.html','budget checking savings balances transactions payments'],
+   ['Records','personal-records.html','family medical identification certificates documentation'],
+   ['Pets','pets.html','animal vet appointment medication reminder dogs']
+  ];
+  function clean(v){return v.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').trim()}
+  function options(){
+   const map=new Map();
+   for(const a of nav.querySelectorAll('a[href]')){
+    const copy=a.cloneNode(true);copy.querySelectorAll('.th-nav-icon,[aria-hidden="true"]').forEach(i=>i.remove());
+    const name=copy.textContent.trim(),href=a.getAttribute('href');
+    if(name&&href&&!map.has(href))map.set(href,{name,href,keywords:''});
+   }
+   for(const [name,href,keywords]of extra){const old=map.get(href);map.set(href,{name:old?.name||name,href,keywords});}
+   return [...map.values()]
+  }
+  let selected=-1;
+  function close(){results.hidden=true;input.setAttribute('aria-expanded','false');selected=-1;input.removeAttribute('aria-activedescendant')}
+  function links(){return [...results.querySelectorAll('a')]}
+  function highlight(n){const items=links();if(!items.length)return;selected=(n+items.length)%items.length;items.forEach((a,i)=>{a.classList.toggle('is-selected',i===selected)});input.setAttribute('aria-activedescendant',items[selected].id);items[selected].scrollIntoView({block:'nearest'});}
+  function renderSearch(){
+   results.replaceChildren();selected=-1;input.removeAttribute('aria-activedescendant');
+   const q=clean(input.value);if(!q){close();return}const words=q.split(' ');
+   const ranked=options().map(o=>{const name=clean(o.name),kw=clean(o.keywords),all=name+' '+kw;return {...o,score:words.every(w=>all.includes(w))?(name===q?100:name.startsWith(q)?80:name.includes(q)?60:20):0}}).filter(o=>o.score).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name)).slice(0,9);
+   for(const [i,o]of ranked.entries()){const link=document.createElement('a');link.href=o.href;link.id='th-search-result-'+i;link.textContent=o.name;results.append(link)}
+   if(!ranked.length){const p=document.createElement('p');p.textContent='No matching modules or categories.';p.setAttribute('role','status');results.append(p)}
+   results.hidden=false;input.setAttribute('aria-expanded','true');
+  }
+  input.addEventListener('input',renderSearch);input.addEventListener('focus',()=>{if(input.value.trim())renderSearch()});
+  input.addEventListener('keydown',e=>{
+   if(e.key==='Escape'){close();return}
+   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(results.hidden)renderSearch();highlight(selected<0?(e.key==='ArrowDown'?0:links().length-1):selected+(e.key==='ArrowDown'?1:-1));return}
+   if(e.key==='Enter'&&!results.hidden){const a=links()[selected<0?0:selected];if(a){e.preventDefault();a.click();}}
+  });
+  search.addEventListener('focusout',e=>{if(e.relatedTarget&&!search.contains(e.relatedTarget))close()});
+  document.addEventListener('click',e=>{if(!search.contains(e.target))close()});
+ }
  if(document.body.dataset.thPage!=='home')return;
  const main=document.querySelector('main.dashboard'),grid=main?.querySelector('.workspaces');if(!main||!grid)return;
  const heading=main.querySelector('.dash-heading');heading?.querySelector('h1')?.replaceChildren(document.createTextNode('Personal Command Center'));

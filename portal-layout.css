@@ -77,3 +77,23 @@ body[data-th-page] :is(input,select,textarea):focus-visible{outline:2px solid #8
 body[data-th-page] .th-sidebar nav{scrollbar-width:thin;scrollbar-color:#39566f transparent}
 @media(max-width:767px){body[data-th-page] .th-sidebar nav .th-nav-link{min-height:44px}}
 @media(prefers-reduced-motion:reduce){body[data-th-page] .th-sidebar .th-nav-link{transition:none}}
+
+/* TisZod unified search and desktop polish. Inherits each module's own layout. */
+body[data-th-page] .th-module-search input{min-height:44px;padding-right:14px;box-sizing:border-box}
+body[data-th-page] .th-search-results{padding:7px;border-color:#527091;z-index:100;box-shadow:0 14px 35px #0009}
+body[data-th-page] .th-search-results a{min-height:42px;display:flex;align-items:center;box-sizing:border-box;line-height:1.35}
+body[data-th-page] .th-search-results a.is-selected{background:#234567;color:#e6f8ff;outline:2px solid #82dcd2;outline-offset:-2px}
+body[data-th-page] .th-search-results p{margin:8px;padding:8px;color:#a8b8d1;font-size:13px}
+@media(min-width:768px){
+ body[data-th-page] .th-app-topbar{box-shadow:0 10px 25px #0003;border-bottom-width:2px}
+ body[data-th-page] .th-sidebar .th-nav-link{transition:background-color .15s ease,box-shadow .15s ease}
+ body[data-th-page] .th-sidebar .th-nav-link.active .th-nav-icon{background:#32516e;color:#ddf9f5}
+ body[data-th-page] .portal-section-hero{box-shadow:0 12px 35px #0002}
+ body[data-th-page] .portal-section-hero h1{letter-spacing:-.038em}
+ body[data-th-page] .portal-section-cards>.tile{min-width:0;isolation:isolate}
+}
+@media(max-width:767px){
+ body[data-th-page] .th-search-results a{min-height:48px}
+ body[data-th-page] .th-module-search input{font-size:16px!important}
+}
+@media(prefers-reduced-motion:reduce){body[data-th-page] .th-sidebar .th-nav-link{transition:none}}

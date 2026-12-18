@@ -213,17 +213,20 @@ return assets;}
   }
  }
  window.thDashboardAssets=dashboardAssets;
- const start=window.thStart;let refreshing=null;
+ const start=window.thStart;let refreshing=null,lastRefresh=0,lastAttempt=0;
+ const AUTO_REFRESH_MS=120000,RETRY_MS=30000;
+ const autoRefreshDue=(now,success,attempt)=>now-attempt>=RETRY_MS&&(!success||now-success>=AUTO_REFRESH_MS);
  async function refresh(){
   if(refreshing)return refreshing;
+  lastAttempt=Date.now();
   refreshing=(async()=>{
    const checks=await Promise.allSettled([checkModules(),typeof start==='function'?start():Promise.resolve(),...[[loadMoney,'cash'],[loadTasks,'tasks'],[loadDebt,'debt']].map(async([fn,id])=>{try{await fn();values[id].checked.textContent='Checked '+stamp(new Date().toISOString())}catch{values[id].value.textContent='—';delete values[id].value.dataset.tone;values[id].checked.textContent='Refresh failed · '+stamp(new Date().toISOString());throw Error(id+' refresh failed')}})]);
    recordsReady=checks.every(r=>r.status==='fulfilled');
    try{await loadFleet();values.vehicles.checked.textContent='Checked '+stamp(new Date().toISOString())}catch{recordsReady=false;values.vehicles.value.textContent='—';values.vehicles.checked.textContent='Refresh failed · '+stamp(new Date().toISOString())}
-  })();try{await refreshing}finally{healthChecked.textContent='Last checked: '+stamp(new Date().toISOString());renderSystemStatus();refreshing=null}
+  })();try{await refreshing}finally{if(recordsReady)lastRefresh=Date.now();else lastRefresh=0;healthChecked.textContent='Last checked: '+stamp(new Date().toISOString());renderSystemStatus();refreshing=null}
  }
  window.thStart=refresh;
- const refreshIfConnected=()=>{if(!document.hidden&&typeof thAuthorized==='function'&&thAuthorized())refresh()};
- setInterval(refreshIfConnected,30000);window.addEventListener('focus',refreshIfConnected);document.addEventListener('visibilitychange',refreshIfConnected);window.addEventListener('tiszod-drive-books-connected',refreshIfConnected);
+ const refreshIfConnected=()=>{if(!document.hidden&&typeof thAuthorized==='function'&&thAuthorized()&&autoRefreshDue(Date.now(),lastRefresh,lastAttempt))refresh()};
+ setInterval(refreshIfConnected,30000);window.addEventListener('focus',refreshIfConnected);document.addEventListener('visibilitychange',refreshIfConnected);window.addEventListener('tiszod-drive-books-connected',()=>{if(!document.hidden&&typeof thAuthorized==='function'&&thAuthorized())refresh()});
  checkModules();
 })();
