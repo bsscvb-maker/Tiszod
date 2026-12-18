@@ -963,7 +963,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   window.addEventListener('resize', hide);
 })();
 
-/* Show pending pet care on each signed-in portal page load. */
+/* Show pending pet care without repeating dismissed, unchanged reminders on navigation. */
 (() => {
   const start = window.thStart;
   if (typeof start !== 'function' || window.top !== window) return;
@@ -1044,8 +1044,25 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     return profiles;
   }
 
+  // Remember dismissal for unchanged reminders in this tab for this calendar day.
+  // A new or changed reminder, new day, or new browsing session can show again.
+  const checkInKey = 'th-pet-check-in-dismissed-v1';
+  function reminderSignature(items) {
+    const content = items.map(item => [item.pet, item.kind, item.date || '', item.detail].join('|')).sort().join('\n');
+    let hash = 2166136261;
+    for (let i = 0; i < content.length; i++) hash = Math.imul(hash ^ content.charCodeAt(i), 16777619);
+    return localDate() + ':' + (hash >>> 0).toString(16);
+  }
+  function isDismissed(signature) {
+    try { return sessionStorage.getItem(checkInKey) === signature; } catch { return false; }
+  }
+  function rememberDismissal(signature) {
+    try { sessionStorage.setItem(checkInKey, signature); } catch { /* private browsing may block storage */ }
+  }
   function showCheckIn(items) {
     if (!items.length || document.getElementById('th-pet-check-in')) return;
+    const signature = reminderSignature(items);
+    if (isDismissed(signature)) return;
     const style = document.createElement('style');
     style.textContent = `.th-pet-check-in{width:min(94vw,570px);max-height:min(82vh,740px);overflow:auto;padding:25px;border:1px solid #668bd0;border-radius:17px;background:#142139;color:#f1f6ff;box-shadow:0 26px 75px #000a}
 .th-pet-check-in::backdrop{background:rgba(4,9,17,.78);backdrop-filter:blur(4px)}
@@ -1064,7 +1081,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     dialog.className = 'th-pet-check-in';
     dialog.setAttribute('aria-labelledby', 'th-pet-check-in-title');
     dialog.innerHTML = '<div class="reminder-head"><span class="eyebrow">PET REMINDERS</span><button type="button" aria-label="Close pet check-in">×</button></div><h2 id="th-pet-check-in-title">A little care check-in</h2><p class="reminder-intro">These pet care items need your attention.</p><div class="reminder-items"></div>';
-    dialog.querySelector('.reminder-head button').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => rememberDismissal(signature));
+    dialog.querySelector('.reminder-head button').addEventListener('click', () => { rememberDismissal(signature); dialog.close(); });
     const host = dialog.querySelector('.reminder-items');
     for (const item of items) {
       const pet = pets[item.pet];
@@ -1077,6 +1095,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       const open = row.querySelector('button');
       open.textContent = 'Open ' + pet.name;
       open.addEventListener('click', () => {
+        rememberDismissal(signature);
         dialog.close();
         if (window.thOpenPetCheckIn) {
           window.thOpenPetCheckIn(item.pet, item.kind);
