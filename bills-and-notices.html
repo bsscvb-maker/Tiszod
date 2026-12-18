@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TisZod · Bills &amp; Notices</title><link rel="stylesheet" href="portal-dark.css?v=8"><link rel="stylesheet" href="portal-layout.css?v=20261028"><link rel="stylesheet" href="auth.css?v=6"><script src="saved-state.js?v=1"></script><style>
 .bills{max-width:1140px;margin:auto;padding:24px;color:#edf3fb}.bills a{color:#b7d7ff}.bills h1{margin:.35em 0;font-size:clamp(2rem,5vw,3rem)}.bills p{color:#c6d4e6}.bills button,.bills select,.bills input,.bills textarea{font:inherit;padding:.55em .7em;border:1px solid #5b728c;border-radius:8px;background:#17263a;color:#f3f7fc}.bills button{cursor:pointer}.bills button:hover{background:#284260}.bills :focus-visible{outline:3px solid #97c7ff;outline-offset:3px}.bills-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0}.bills-summary div,.bills-panel,.bills dialog{background:#142133;border:1px solid #394e67;border-radius:14px;padding:14px}.bills-summary strong{display:block;font-size:1.4rem}.bills-bar,.bills-actions{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.bills-bar h2{margin:0}.bill-row{display:grid;grid-template-columns:2fr 1fr 1.15fr auto;align-items:center;gap:12px;border-top:1px solid #394e67;padding:14px 0}.bill-row:first-child{margin-top:14px}.bill-row small{display:block;color:#c6d4e6;margin-top:4px}.bills dialog{width:min(570px,calc(100% - 24px));color:#edf3fb;max-height:90vh}.bills dialog::backdrop{background:#050c15bd}.bills label{display:grid;gap:5px;margin:12px 0}.bills textarea{resize:vertical}.bills-actions{justify-content:flex-end}.bills [hidden]{display:none!important}@media(max-width:650px){.bills{padding:16px}.bill-row{grid-template-columns:1fr 1fr}.bill-row>div:first-child{grid-column:1/-1}.bills-summary div{padding:8px;font-size:.85rem}}
-.bill-row-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.bills .bill-pdf{display:inline-block;padding:.55em .7em;border:1px solid #789cc2;border-radius:8px;background:#234a70;color:#fff;text-decoration:none}.bills .bill-pdf:hover{background:#305e89}
+.bills .bill-name{font-weight:700;text-underline-offset:.18em}.bills .bill-name:hover{color:#fff}
 </style></head><body data-th-page="bills">
 
 <div id="th-auth" role="dialog" aria-labelledby="th-auth-title"><div class="th-auth-card"><div class="th-auth-brand"><img class="th-auth-logo" src="tiszod-crest.svg" alt=""><span class="th-auth-name" id="th-auth-title">TisZod</span></div><button type="button" id="th-sign-in"><svg class="th-google-icon" aria-hidden="true" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.25 5.48-4.77 7.18l7.73 6C44.41 38.03 46.98 31.87 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.2A23.9 23.9 0 0 0 0 24c0 3.87.93 7.51 2.56 10.78z"/><path fill="#34A853" d="M24 48c6.48 0 11.92-2.13 15.89-5.8l-7.73-6C30.01 37.65 27.25 38.5 24 38.5c-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Sign in with Google</span></button><p id="th-auth-message" role="status" aria-live="polite"></p></div></div>
@@ -16,7 +16,7 @@
 <button id="bill-retry" type="button" hidden>Retry</button>
 <div id="bill-register" hidden>
 <div class="bills-summary"><div>Open items<strong id="bill-count"></strong></div><div>Open face value<strong id="bill-total"></strong></div><div>Needs follow-up<strong id="bill-follow"></strong></div></div>
-<section class="bills-panel" aria-label="Bill register"><div class="bills-bar"><h2>Bill register</h2><select id="bill-filter" aria-label="Filter bills"><option value="open">Open items</option><option value="all" selected>All items</option><option value="closed">Closed items</option></select><button id="bill-refresh" type="button">Refresh bills</button><button id="bill-add" type="button">Add bill or notice</button></div><div id="bill-list"></div></section></div>
+<section class="bills-panel" aria-label="Bill register"><div class="bills-bar"><h2>Bill register</h2><select id="bill-filter" aria-label="Filter bills"><option value="open">Open items</option><option value="all" selected>All items</option><option value="closed">Closed items</option></select><button id="bill-add" type="button">Add bill or notice</button></div><div id="bill-list"></div></section></div>
 <dialog id="bill-dialog"><form id="bill-form"><h2 id="bill-title"></h2>
 <label>Payee or notice<input name="payee" maxlength="140" required></label>
 <label>Category<input name="category" maxlength="80" required></label>
@@ -68,27 +68,21 @@
       const item = make('article','');
       item.className = 'bill-row';
       const name = make('div','');
-      name.append(make('strong',row[1]),make('small',row[2]));
+      const title = make(safeLink(row[9]) ? 'a' : 'strong',row[1]);
+      if (title.tagName === 'A') {
+        Object.assign(title,{href:row[9],target:'_blank',rel:'noopener noreferrer',className:'bill-name'});
+      }
+      name.append(title,make('small',row[2]));
       const amount = make('div',money.format(row[3]));
       const due = row[4] ? new Date(row[4]+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : 'No date listed';
       amount.append(make('small',due));
       const status = make('div',row[5]);
       if (row[7]) status.append(make('small','Follow up '+row[7]));
-      const actions = make('div','');
-      actions.className = 'bill-row-actions';
-      if (safeLink(row[9])) {
-        const link = make('a','Open original PDF');
-        link.className = 'bill-pdf';
-        link.setAttribute('aria-label','Open original PDF for '+row[1]);
-        Object.assign(link,{href:row[9],target:'_blank',rel:'noopener noreferrer'});
-        actions.append(link);
-      }
       const edit = make('button','View details');
       edit.type = 'button';
       edit.setAttribute('aria-label','View details for '+row[1]);
       edit.onclick = () => openEditor(row);
-      actions.append(edit);
-      item.append(name,amount,status,actions);
+      item.append(name,amount,status,edit);
       $('list').append(item);
     }
   }
@@ -117,7 +111,7 @@
     }
   };
 
-  $('retry').onclick = $('refresh').onclick = () => window.thStart();
+  $('retry').onclick = () => window.thStart();
   $('filter').onchange = render;
   $('add').onclick = () => openEditor();
   $('cancel').onclick = () => $('dialog').close();
