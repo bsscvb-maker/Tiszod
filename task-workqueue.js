@@ -297,7 +297,7 @@
 
   function openEmail(item) {
     const dialog = get('workEmail');
-    get('workEmailTitle').textContent = 'Email screenshot';
+    get('workEmailTitle').textContent = 'Email details';
     const content = get('workEmailBody');
     const original = get('workEmailOriginal');
     const preview = make('div', 'Loading email…', 'work-email-preview');
@@ -348,6 +348,37 @@
 
   async function loadEmail(item, preview) {
     const api = service();
+    const message = make('section', '', 'work-source');
+    message.setAttribute('aria-label', 'Email text');
+    if (/^https:\/\/mail\.google\.com\//i.test(item.link || '')) {
+      const original = make('a', 'Open original in Gmail');
+      original.href = item.link;
+      original.target = '_blank';
+      original.rel = 'noopener noreferrer';
+      message.append(original);
+    }
+    const savedText = make('div', 'Loading saved email…');
+    message.append(savedText);
+    async function showSavedEmail() {
+      try {
+        const snapshot = await api?.preview?.(item.id);
+        const messages = Array.isArray(snapshot?.messages) ? snapshot.messages.filter(entry => entry?.text) : [];
+        if (!messages.length) {
+          savedText.textContent = 'No email text was saved. Open the original in Gmail.';
+          return;
+        }
+        savedText.replaceChildren(...messages.map(entry => {
+          const section = make('article');
+          const body = make('p', entry.text);
+          body.style.whiteSpace = 'pre-wrap';
+          body.style.overflowWrap = 'anywhere';
+          section.append(make('h3', entry.subject || 'Email'), make('p', [entry.sender, entry.date].filter(Boolean).join(' · ')), body);
+          return section;
+        }));
+      } catch {
+        savedText.textContent = 'The saved email could not be loaded. Open the original in Gmail.';
+      }
+    }
     const status = make('p', 'Loading screenshot…');
     status.setAttribute('role', 'status');
     const image = document.createElement('img');
@@ -382,7 +413,7 @@
       image.hidden = zoom.hidden = true;
       if (!data) {
         image.removeAttribute('src');
-        status.textContent = 'No screenshot saved for this task. Paste or upload the original email screenshot.';
+        status.textContent = 'No screenshot attached.';
         return;
       }
       image.src = data;
@@ -451,14 +482,14 @@
       }
     }
     retry.onclick = () => void readScreenshot();
-    preview.replaceChildren(zoom, viewport, status, retry, label, paste);
-    await readScreenshot();
+    preview.replaceChildren(message, zoom, viewport, status, retry, label, paste);
+    await Promise.all([showSavedEmail(), readScreenshot()]);
   }
 
   function emailButton(item) {
-    const button = make('button', 'View screenshot', 'work-view-email');
+    const button = make('button', 'View email', 'work-view-email');
     button.type = 'button';
-    button.setAttribute('aria-label', 'View screenshot for ' + item.title);
+    button.setAttribute('aria-label', 'View email for ' + item.title);
     button.onclick = () => openEmail(item);
     return button;
   }
