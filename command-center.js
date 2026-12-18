@@ -79,7 +79,6 @@
   values.tasks.value.dataset.tone=total>=6?'negative':total>=3?'warning':'positive';
   facts('tasks',[counts[0]+' High (Critical)',counts[1]+' Medium',counts[2]+' Low']);
   values.tasks.note.textContent='All active tasks in the Task Tracker';
-  values.tasks.checked.textContent='Checked '+stamp(new Date().toISOString());
  }
  window.addEventListener('message',event=>{
   if(event.origin!==location.origin||event.source!==taskQueueFrame?.contentWindow||event.data?.type!=='tiszod-task-counts')return;
@@ -105,7 +104,6 @@
  }
 
  const stamp=value=>{const d=new Date(value);return value&&!Number.isNaN(d.getTime())?d.toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',timeZoneName:'short'}):'date unavailable'};
- for(const id of Object.keys(values)){const n=el('small','pc-checked','Not checked yet');values[id].checked=n;values[id].bullets.after(n);}
  function dashboardAssets(D){const categories=['Cars','Trucks','SUVs','Vans','Classic','Motorcycles','Boats','Personal Watercraft','Trailers','RVs','Golf Carts','ATVs & Quads','Scooters & Mopeds','Mini Bikes','Tractors','Yard Equipment','Outdoor Equipment','Shop Equipment','Bicycles'];const workspaceCategories=categories.filter(c=>!['Tractors','Yard Equipment','Outdoor Equipment','Shop Equipment','Boats','Personal Watercraft'].includes(c));const belongsHere=a=>workspaceCategories.includes(a.category)||a.category==='Unfiled';function normalizeCategory(p){
  const source=String(p.category||'').toLowerCase(), name=clean([p.make,p.model,p.name].filter(Boolean).join(' '));
  if(p.category==='Unfiled')return 'Unfiled';
@@ -220,9 +218,9 @@ return assets;}
   if(refreshing)return refreshing;
   lastAttempt=Date.now();
   refreshing=(async()=>{
-   const checks=await Promise.allSettled([checkModules(),typeof start==='function'?start():Promise.resolve(),...[[loadMoney,'cash'],[loadTasks,'tasks'],[loadDebt,'debt']].map(async([fn,id])=>{try{await fn();values[id].checked.textContent='Checked '+stamp(new Date().toISOString())}catch{values[id].value.textContent='—';delete values[id].value.dataset.tone;values[id].checked.textContent='Refresh failed · '+stamp(new Date().toISOString());throw Error(id+' refresh failed')}})]);
+   const checks=await Promise.allSettled([checkModules(),typeof start==='function'?start():Promise.resolve(),...[[loadMoney,'cash'],[loadTasks,'tasks'],[loadDebt,'debt']].map(async([fn,id])=>{try{await fn()}catch{values[id].value.textContent='—';delete values[id].value.dataset.tone;throw Error(id+' refresh failed')}})]);
    recordsReady=checks.every(r=>r.status==='fulfilled');
-   try{await loadFleet();values.vehicles.checked.textContent='Checked '+stamp(new Date().toISOString())}catch{recordsReady=false;values.vehicles.value.textContent='—';values.vehicles.checked.textContent='Refresh failed · '+stamp(new Date().toISOString())}
+   try{await loadFleet()}catch{recordsReady=false;values.vehicles.value.textContent='—'}
   })();try{await refreshing}finally{if(recordsReady)lastRefresh=Date.now();else lastRefresh=0;healthChecked.textContent='Last checked: '+stamp(new Date().toISOString());renderSystemStatus();refreshing=null}
  }
  window.thStart=refresh;
