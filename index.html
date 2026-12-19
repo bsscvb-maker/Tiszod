@@ -17,7 +17,7 @@
 <div class="th-app-main"><header class="th-app-topbar"><div><strong>Dashboard</strong><small id="today"></small></div><span class="th-connection" id="connectionStatus">Connecting…</span></header>
 <main class="dashboard">
  <div class="dash-heading"><div><span class="overline">TisZod / OVERVIEW</span><h1>Your dashboard</h1><p>What’s current across your workspaces.</p></div><a class="refresh" href="./" aria-label="Refresh dashboard">↻ <span>Refresh</span></a></div>
- <section class="panel" aria-label="Plan dashboard" style="margin-bottom:22px"><div class="panel-heading"><div><span class="overline">YOUR TASKS</span><h2>Plan dashboard</h2></div><a class="text-link" href="plan-tracker.html">Open all tasks ↗</a></div><iframe src="tracker-tasks.html?v=20261219-save-dates" title="Plan dashboard summary" style="width:100%;height:420px;border:0;border-radius:12px;background:#0b1019"></iframe></section>
+ <section class="panel" aria-label="Plan dashboard" style="margin-bottom:22px"><div class="panel-heading"><div><span class="overline">YOUR TASKS</span><h2>Plan dashboard</h2></div><a class="text-link" href="plan-tracker.html">Open all tasks ↗</a></div><iframe src="tracker-tasks.html?v=20261219-priority-order" title="Plan dashboard summary" style="width:100%;height:420px;border:0;border-radius:12px;background:#0b1019"></iframe></section>
  <section class="panel" style="margin-bottom:22px" aria-labelledby="upcoming-appointment-title">
   <div class="panel-heading"><h2 id="upcoming-appointment-title">Upcoming appointments</h2><a class="text-link" href="appointments.html">Open appointments</a></div>
   <div id="appointment-dashboard" aria-live="polite">Loading appointments…</div>
@@ -39,9 +39,13 @@ document.getElementById('today').textContent=new Intl.DateTimeFormat('en-US',{we
 const clean=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const scheduleKeys=[[/trek.*7200/, 'trek7200'],[/harley.*(ultra|flhtcui)/,'harleydavidsonultra'],[/lifetime.*spitfire/,'lifetimespitfire'],[/keystone.*bullet/,'keystonebullet'],[/stirling|westbrook.*trailer/,'stirling'],[/makdaddy.*legend/,'makdaddylegend'],[/harley.*(roadglide|fltrk)/,'harleydavidsonroad'],[/ram.*3500/,'ram3500'],[/coleman.*(b200|8200)/,'colemanb200'],[/volpam.*sp03/,'volpamsp03'],[/coolster.*3050/,'coolster3050'],[/ford.*f150/,'fordf150'],[/xpro.*jaguar/,'xprojaguar'],[/ford.*mustang/,'fordmustang'],[/toyota.*4runner/,'toyota4runner'],[/chrysler.*aspen/,'chrysleraspen'],[/honda.*civic/,'hondacivic'],[/husqvarna.*122hd4[5s]/,'husqvarna122hd4s'],[/echo.*pb2520/,'echopb2520'],[/dewalt.*aircompressor/,'dewaltaircompressor'],[/dewalt.*dxpw3425|dewalt.*pressurewasher/,'dewaltdxpw3425'],[/craftsman.*18.*chainsaw/,'craftsman18inchchainsaw'],[/craftsman.*10.*polesaw/,'craftsman10polesaw'],[/husqvarna.*yth24k48/,'husqvarnayth24k48'],[/cubcadet.*kohler/,'cubcadetkohler'],[/husqvarna.*330lx|husqvarna.*weedeater/,'husqvarna330lx'],[/stihl.*fs56/,'stihlfs56']];
 const dueDate=value=>{const parts=String(value||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);if(!parts)return null;const date=new Date(Number(parts[3]),Number(parts[1])-1,Number(parts[2]));return Number.isNaN(date.getTime())?null:date};
-window.thStart=async()=>{
- void thSaved.recoverBrowser().catch(error=>thSaved.notice('Some browser records could not be recovered. Refresh to retry. '+error.message));
- const [data,meta,rows]=await Promise.all([thFleetData(),thSheets('?fields=sheets.properties.title'),thValues("'Portal Service Schedules'!A1:I400").catch(()=>null)]);
+let recoveryDone=false,recoveryBusy=false,recoveryAttempt=0;
+window.thStart=async(source={})=>{
+ if(!recoveryDone&&!recoveryBusy&&Date.now()-recoveryAttempt>=300000){
+  recoveryBusy=true;recoveryAttempt=Date.now();
+  void thSaved.recoverBrowser().then(()=>{recoveryDone=true}).catch(error=>thSaved.notice('Some browser records could not be recovered. Refresh to retry. '+error.message)).finally(()=>{recoveryBusy=false});
+ }
+ const [data,meta,rows]=await Promise.all([source.fleet||thFleetData(),thSheets('?fields=sheets.properties.title'),(source.schedules||thValues("'Portal Service Schedules'!A1:I400")).catch(()=>null)]);
  const today=new Date();today.setHours(0,0,0,0);
  const upcoming=new Date(today);upcoming.setDate(upcoming.getDate()+30);
  const byKey=new Map();
@@ -68,5 +72,5 @@ window.thStart=async()=>{
  if(vehiclesDue.length>5){const more=document.createElement('p');more.className='more';more.textContent='+'+(vehiclesDue.length-5)+' more vehicles';list.append(more)}
  document.getElementById('updated').textContent='Vehicle data as of '+(data.asOf||'latest entry')+' · Values from your private Google Sheet';
 };</script>
-<script src="https://accounts.google.com/gsi/client" async defer></script><script src="appointments.js"></script><script src="portal.js?v=20261218-quality3"></script><script src="command-center.js?v=20261219-task-content"></script><script src="sheets.js?v=20261215-portal-home"></script><script src="task-intake-bridge.js?v=20261219-task-content"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script><script src="appointments.js"></script><script src="portal.js?v=20261218-quality3"></script><script src="command-center.js?v=20261219-quota1"></script><script src="sheets.js?v=20261219-quota1"></script><script src="task-intake-bridge.js?v=20261219-task-content"></script>
 </body></html>

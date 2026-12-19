@@ -182,8 +182,8 @@ for(const a of assets){const n=clean([a.make,a.model].join(' '));if(/harleydavid
 assets.splice(0,assets.length,...assets.filter(belongsHere));
 
 return assets;}
- async function loadFleet(){
-  const D=await thFleetData(),assets=dashboardAssets(D),active=assets.filter(a=>clean(a.status)==='active');
+ async function loadFleet(source){
+  const D=await source.fleet,assets=dashboardAssets(D),active=assets.filter(a=>clean(a.status)==='active');
   values.vehicles.value.textContent=active.length;values.vehicles.note.textContent='Active items in your Vehicles directory';
   document.getElementById('activeCount').textContent=active.length;
   document.getElementById('inactiveCount').textContent=assets.filter(a=>clean(a.status)==='inactive').length;
@@ -191,7 +191,7 @@ return assets;}
   const alias={'ram3500':'3500 DRW','fordmustang':'Mustang','hondacivic':'Civic','harleydavidsonroadglide':'FLTRK','harleydavidsonultra':'FLHTCUI','keystonebullet':'Bullet','fordf150':'F150','stirlingtrailer':'Stirling'};
   const logs=active.filter(a=>{const name=clean(a.make+' '+a.model),byAlias=Object.entries(alias).find(([key])=>name.startsWith(key));const match=D.vehicles.filter(m=>String(m.year)===String(a.year)).filter(m=>{const k=clean(m.name);return k===name||byAlias&&k===clean(byAlias[1])||k&&name.includes(k)}).sort((a,b)=>b.sheetRow-a.sheetRow)[0];const r=match?.currentMileage??a.reportOdometer;return r!==null&&r!==undefined&&String(r).trim()!==''&&Number.isFinite(Number(String(r).replace(/,/g,'')))}).length;
   document.getElementById('trackedCount').textContent=logs;
-  let due=null;try{const rows=await thValues("'Portal Service Schedules'!A1:I400"),day=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'}),limit=new Date(day+'T00:00:00Z');limit.setUTCDate(limit.getUTCDate()+30);due=active.filter(a=>{const name=clean([a.make,a.model,a.name].filter(Boolean).join(' ')),key=scheduleKeys.find(([p])=>p.test(name))?.[1];return key&&rows.slice(1).some(r=>{const d=dueDate(r[6]);return r[0]===key&&r[2]&&d&&d<=limit})}).length}catch{}
+  let due=null;try{const rows=await source.schedules,day=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'}),limit=new Date(day+'T00:00:00Z');limit.setUTCDate(limit.getUTCDate()+30);due=active.filter(a=>{const name=clean([a.make,a.model,a.name].filter(Boolean).join(' ')),key=scheduleKeys.find(([p])=>p.test(name))?.[1];return key&&rows.slice(1).some(r=>{const d=dueDate(r[6]);return r[0]===key&&r[2]&&d&&d<=limit})}).length}catch{}
   document.getElementById('missingCount').textContent=due===null?'—':due;
   facts('vehicles',[due===null?'Service dates unavailable':due+' active vehicles with service due / within 30 days',active.length+' active of '+assets.length+' total vehicles']);
  }
@@ -213,15 +213,17 @@ return assets;}
  }
  window.thDashboardAssets=dashboardAssets;
  const start=window.thStart;let refreshing=null,lastRefresh=0,lastAttempt=0;
- const AUTO_REFRESH_MS=120000,RETRY_MS=30000;
+ const AUTO_REFRESH_MS=300000,RETRY_MS=120000;
  const autoRefreshDue=(now,success,attempt)=>now-attempt>=RETRY_MS&&(!success||now-success>=AUTO_REFRESH_MS);
  async function refresh(){
   if(refreshing)return refreshing;
   lastAttempt=Date.now();
   refreshing=(async()=>{
-   const checks=await Promise.allSettled([checkModules(),typeof start==='function'?start():Promise.resolve(),...[[loadMoney,'cash'],[loadTasks,'tasks'],[loadDebt,'debt']].map(async([fn,id])=>{try{await fn()}catch{values[id].value.textContent='—';delete values[id].value.dataset.tone;throw Error(id+' refresh failed')}})]);
+   // The dashboard and summary tiles consume the same fresh snapshots per refresh.
+   const source={fleet:thFleetData(),schedules:thValues("'Portal Service Schedules'!A1:I400")};
+   const checks=await Promise.allSettled([checkModules(),typeof start==='function'?start(source):Promise.resolve(),...[[loadMoney,'cash'],[loadTasks,'tasks'],[loadDebt,'debt']].map(async([fn,id])=>{try{await fn()}catch{values[id].value.textContent='—';delete values[id].value.dataset.tone;throw Error(id+' refresh failed')}})]);
    recordsReady=checks.every(r=>r.status==='fulfilled');
-   try{await loadFleet()}catch{recordsReady=false;values.vehicles.value.textContent='—'}
+   try{await loadFleet(source)}catch{recordsReady=false;values.vehicles.value.textContent='—'}
   })();try{await refreshing}finally{if(recordsReady)lastRefresh=Date.now();else lastRefresh=0;healthChecked.textContent='Last checked: '+stamp(new Date().toISOString());renderSystemStatus();refreshing=null}
  }
  window.thStart=refresh;

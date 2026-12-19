@@ -153,11 +153,32 @@ function thSignIn() {
   });
   thTokenClient.requestAccessToken({prompt: ''});
 }
+let thReadCooldownUntil=0;
+const thReadsInFlight=new Map();
+function thQuotaError() {
+  const error=new Error('Google Sheets is temporarily limiting requests. Please wait a minute, then refresh.');error.status=429;return error;
+}
+function thQuotaDelay(response) {
+  const value=response.headers.get('Retry-After');
+  const seconds=value===null?NaN:Number(value);
+  const delay=Number.isFinite(seconds)?seconds*1000:Date.parse(value||'')-Date.now();
+  return Math.max(60000,Number.isFinite(delay)?delay:0);
+}
 async function thSheets(path) {
+  if(Date.now()<thReadCooldownUntil)throw thQuotaError();
+  // Only share identical reads already in progress; never reuse completed data after a save.
+  const key=thToken+'\n'+path;
+  if(thReadsInFlight.has(key))return thReadsInFlight.get(key);
+  const request=thReadSheets(path).finally(()=>thReadsInFlight.delete(key));
+  thReadsInFlight.set(key,request);
+  return request;
+}
+async function thReadSheets(path) {
   const url = 'https://sheets.googleapis.com/v4/spreadsheets/' + TH_SHEET_ID + path;
   let response;
   for (const delay of [0, 1000, 3000, 8000]) {
     if (delay) await new Promise(resolve => setTimeout(resolve, delay + Math.random() * 250));
+    if(Date.now()<thReadCooldownUntil)throw thQuotaError();
     try {
       response = await fetch(url, {
         cache: 'no-store',
@@ -167,7 +188,11 @@ async function thSheets(path) {
       if (delay === 8000) throw new Error('Could not reach Google Sheets. Check your connection and try again.');
       continue;
     }
-    if (![429, 500, 502, 503, 504].includes(response.status)) break;
+    if(response.status===429){
+      thReadCooldownUntil=Math.max(thReadCooldownUntil,Date.now()+thQuotaDelay(response));
+      throw thQuotaError();
+    }
+    if (![500, 502, 503, 504].includes(response.status)) break;
   }
   if (!response.ok) {
     if (response.status === 401) { const error = new Error('Your sign-in expired. Please sign in again.'); error.status = 401; throw error; }
