@@ -63,7 +63,7 @@
     method:'POST', body:JSON.stringify({values})
    });
   },
-  async update(id,{status,due,priority,category,reviewChoice,company,title,notes}) {
+  async update(id,{status,due,priority,category,reviewChoice,company,title,notes,description}) {
    if(status!==undefined&&!['Needs review','Open','Done','Dismissed'].includes(status))throw Error('Choose a valid status.');
    if(due!==undefined&&due!==''&&!/^\d{4}-\d{2}-\d{2}$/.test(due))throw Error('Choose a valid date.');
    if(priority!==undefined&&!['High','Medium','Low'].includes(priority))throw Error('Choose a priority.');
@@ -72,6 +72,7 @@
    const rows=await read(),index=rows.findIndex(row=>row[0]===id);
    if(index<0)throw Error('Task is no longer available. Refresh and try again.');
    const row=index+2,data=[];
+   if(description!==undefined)data.push({range:tab+'P'+row,values:[[description]]});
    if(notes!==undefined)data.push({range:tab+'O'+row,values:[[notes]]});
    if(title!==undefined)data.push({range:tab+'C'+row,values:[[title.trim()]]});
    if(status!==undefined)data.push({range:tab+'G'+row,values:[[status]]});
