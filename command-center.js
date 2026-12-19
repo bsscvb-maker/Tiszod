@@ -8,9 +8,9 @@
  const hero=el('header','pc-hero'),copy=el('div','pc-copy');copy.append(el('h1','','Personal Command Center'),el('p','','Your priorities, finances and work in one place.'));
  const health=el('div','pc-health');health.setAttribute('role','status');const healthLabel=el('small','','SYSTEM STATUS'),healthValue=el('strong','','Checking systems…'),healthDetail=el('span','','Checking pages and your records…');const healthChecked=el('span','pc-last-checked','Last checked: not yet');health.append(healthLabel,healthValue,healthDetail,healthChecked);const shortcuts=el('nav','pc-shortcuts');shortcuts.setAttribute('aria-label','Dashboard shortcuts');for(const [href,label,secondary] of [['career.html','Career briefing','Daily accomplishments & trends'],['plan-tracker.html','Task tracker','Priorities & follow-up'],['appointments.html','Appointments','Upcoming schedule']]){const link=el('a','pc-shortcut');link.href=href;link.append(el('strong','',label),el('small','',secondary),el('span','pc-shortcut-arrow','↗'));shortcuts.append(link)}copy.append(shortcuts);hero.append(copy,health);
  const kpis=el('div','pc-kpis');const values={};
- const initialFacts={vehicles:['Service due: checking schedules…','Reading logs: checking register…'],cash:['Checking: waiting for saved balance','Savings: waiting for saved balance'],debt:['Add current balances in Finance','Review minimum payments and due dates'],tasks:['Critical priorities: checking tracker…','Waiting on others: checking tracker…']};
+ const initialFacts={vehicles:['Service due: checking schedules…','Reading logs: checking register…'],cash:['Checking: waiting for saved balance','Savings: waiting for saved balance'],debt:['Loading payment progress…'],tasks:['Critical priorities: checking tracker…','Waiting on others: checking tracker…']};
  const facts=(id,lines)=>{values[id].bullets.replaceChildren(...lines.map(text=>el('li','',text)))};
- for(const [id,label,icon,detail,href]of [['vehicles','ACTIVE VEHICLES','▰','From your vehicle register','vehicles.html'],['cash','AVAILABLE CHECKING','$','Available checking balance','finance.html'],['debt','REMAINING PLAN PAYMENTS','↘','Estimated repayment plan balance','finance.html?view=recovery'],['tasks','ACTIVE TASKS','✓','Your personal task tracker','plan-tracker.html']]){const a=el('a','pc-kpi');a.href=href;const symbol=el('span','pc-kpi-icon',icon),title=el('span','pc-kpi-label',label),value=el('strong','','—'),note=el('small','',detail);const bullets=el('ul','pc-kpi-facts');values[id]={value,note,bullets};facts(id,initialFacts[id]);a.append(symbol,title,value,note,bullets);kpis.append(a)}
+ for(const [id,label,icon,detail,href]of [['vehicles','ACTIVE VEHICLES','▰','From your vehicle register','vehicles.html'],['cash','AVAILABLE CHECKING','$','Available checking balance','finance.html'],['debt','CHAPTER 13 PLAN','↘','Estimated remaining','finance.html?view=recovery'],['tasks','ACTIVE TASKS','✓','Your personal task tracker','plan-tracker.html']]){const a=el('a','pc-kpi');a.href=href;const symbol=el('span','pc-kpi-icon',icon),title=el('span','pc-kpi-label',label),value=el('strong','','—'),note=el('small','',detail);const bullets=el('ul','pc-kpi-facts');values[id]={value,note,bullets};facts(id,initialFacts[id]);a.append(symbol,title,value,note,bullets);kpis.append(a)}
  let pagesOnline=null,recordsReady=null;
  function renderSystemStatus(){
   const connected=typeof thAuthorized==='function'&&thAuthorized();
@@ -199,11 +199,12 @@ return assets;}
   try {
    const rows = await thValues("'Portal Bankruptcy Plan'!A2:B9",'UNFORMATTED_VALUE');
    const plan = Object.fromEntries(rows.filter(row => row[0]));
-   const total = plan['Estimated remaining plan payments'];
-   if (!Number.isFinite(total)) throw Error('Plan total unavailable');
-   values.debt.value.textContent = money(total);
-   values.debt.note.textContent = 'Estimated plan payments remaining';
-   facts('debt',[values.debt.note.textContent, money(plan['Monthly trustee payment']) + ' per month']);
+   const remaining = plan['Estimated remaining plan payments'];
+   const total = plan['Plan total'];
+   if (!Number.isFinite(remaining)) throw Error('Plan balance unavailable');
+   values.debt.value.textContent = money(remaining);
+   const hasProgress = Number.isFinite(total) && remaining >= 0 && remaining <= total;
+   facts('debt',[hasProgress ? money(total - remaining) + ' paid toward plan' : 'Payment progress unavailable']);
   } catch {
    values.debt.value.textContent = '—';
    facts('debt',['Repayment plan unavailable']);
