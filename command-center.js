@@ -6,7 +6,7 @@
  const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n);
  const command=el('section','personal-command');command.setAttribute('aria-label','Personal Command Center');
  const hero=el('header','pc-hero'),copy=el('div','pc-copy');copy.append(el('h1','','Personal Command Center'),el('p','','Your priorities, finances and work in one place.'));
- const health=el('div','pc-health');health.setAttribute('role','status');const healthLabel=el('small','','SYSTEM STATUS'),healthValue=el('strong','','Checking systems…'),healthDetail=el('span','','Checking pages and your records…');const healthChecked=el('span','pc-last-checked','Last checked: not yet');health.append(healthLabel,healthValue,healthDetail,healthChecked);const shortcuts=el('nav','pc-shortcuts');shortcuts.setAttribute('aria-label','Dashboard shortcuts');for(const [href,label,secondary] of [['career.html','Career briefing','Daily accomplishments & trends'],['plan-tracker.html','Task tracker','Priorities & follow-up'],['appointments.html','Appointments','Upcoming schedule']]){const link=el('a','pc-shortcut');link.href=href;link.append(el('strong','',label),el('small','',secondary),el('span','pc-shortcut-arrow','↗'));shortcuts.append(link)}copy.append(shortcuts);hero.append(copy,health);
+ const health=el('div','pc-health');health.setAttribute('role','status');const healthLabel=el('small','','SYSTEM STATUS'),healthValue=el('strong','','Checking systems…'),healthDetail=el('span','','Checking pages and your records…');const healthChecked=el('span','pc-last-checked','Last checked: not yet');health.append(healthLabel,healthValue,healthDetail,healthChecked);const shortcuts=el('nav','pc-shortcuts');shortcuts.setAttribute('aria-label','Dashboard shortcuts');for(const [href,label,secondary] of [['career.html','Career briefing','Daily accomplishments & trends'],['appointments.html','Appointments','Upcoming schedule']]){const link=el('a','pc-shortcut');link.href=href;link.append(el('strong','',label),el('small','',secondary));shortcuts.append(link)}copy.append(shortcuts);hero.append(copy,health);
  const kpis=el('div','pc-kpis');const values={};
  const initialFacts={vehicles:['Service due: checking schedules…','Reading logs: checking register…'],cash:['Checking: waiting for saved balance','Savings: waiting for saved balance'],debt:['Loading payment progress…'],tasks:['Critical priorities: checking tracker…','Waiting on others: checking tracker…']};
  const facts=(id,lines)=>{values[id].bullets.replaceChildren(...lines.map(text=>el('li','',text)))};
@@ -78,7 +78,7 @@
   values.tasks.value.textContent=total;
   values.tasks.value.dataset.tone=total>=6?'negative':total>=3?'warning':'positive';
   facts('tasks',[counts[0]+' High (Critical)',counts[1]+' Medium',counts[2]+' Low']);
-  values.tasks.note.textContent='All active tasks in the Task Tracker';
+  values.tasks.note.textContent='Open Task Tracker';
  }
  window.addEventListener('message',event=>{
   if(event.origin!==location.origin||event.source!==taskQueueFrame?.contentWindow||event.data?.type!=='tiszod-task-counts')return;
