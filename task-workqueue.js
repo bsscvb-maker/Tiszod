@@ -520,7 +520,8 @@
         || (adjustments.category !== undefined && (saved[11] || '') !== adjustments.category)
         || (adjustments.reviewChoice !== undefined && saved[12] !== adjustments.reviewChoice)
         || (adjustments.company !== undefined && saved[13] !== adjustments.company)
-        || (adjustments.notes !== undefined && (saved[14] || '') !== adjustments.notes)) {
+        || (adjustments.notes !== undefined && (saved[14] || '') !== adjustments.notes)
+        || (adjustments.description !== undefined && (saved[15] || '') !== adjustments.description)) {
         throw new Error('The change could not be verified. Refresh and try again.');
       }
       if (adjustments.title !== undefined) item.title = adjustments.title;
@@ -530,6 +531,7 @@
       if (adjustments.company !== undefined) item.company = adjustments.company;
       if (adjustments.reviewChoice !== undefined) item.reviewChoice = adjustments.reviewChoice;
       if (adjustments.notes !== undefined) item.notes = adjustments.notes;
+      if (adjustments.description !== undefined) item.description = adjustments.description;
       item.status = saved[6];
       item.complete = saved[6] === 'Done';
       item.review = item.reviewChoice === 'Needs review';
@@ -594,6 +596,12 @@
       Object.keys(intakePriorities).forEach(value => priority.add(new Option(value)));
       priority.value = priorityLabels[item.priority] || 'Medium';
       priorityLabel.append(priority);
+      const descriptionLabel = make('label', 'Task description / next action');
+      const description = make('textarea', '', 'work-description-input');
+      description.rows = 3;
+      description.maxLength = 10000;
+      description.value = item.description || '';
+      descriptionLabel.append(description);
       const notesLabel = make('label', 'Notes ');
       const notes = document.createElement('textarea');
       notes.rows = 5;
@@ -615,6 +623,7 @@
         const adjustments = {
           title: title === item.title ? undefined : title,
           due: due.value === (item.due || '') ? undefined : due.value,
+          description: description.value.trim() === (item.description || '') ? undefined : description.value.trim(),
           notes: notes.value === (item.notes || '') ? undefined : notes.value,
           priority: priority.value === (priorityLabels[item.priority] || 'Medium') ? undefined : priority.value
         };
@@ -634,7 +643,7 @@
           save.disabled = false;
         }
       };
-      body.append(make('h3', 'Update task'), titleLabel, dueLabel, priorityLabel, notesLabel, save, feedback);
+      body.append(make('h3', 'Update task'), titleLabel, dueLabel, priorityLabel, descriptionLabel, notesLabel, save, feedback);
     }
     const dialog = get('workDetails');
     if (!dialog.open) dialog.showModal();
@@ -705,7 +714,12 @@
       }
     };
     task.append(title);
-    if (item.description) task.append(make('p', item.description, 'work-review-description'));
+    const description = item.description?.trim() || item.notes?.trim();
+    if (description) {
+      task.append(make('p', description, 'work-review-description'));
+    } else if (emailSource(item)) {
+      task.append(make('p', 'Open the email for context and add the next action in task details.', 'work-review-description'));
+    }
     if (emailSource(item)) task.append(emailButton(item));
     const [date, time] = addedColumns(item.added);
     const added = make('span', date, 'work-added');
@@ -791,19 +805,16 @@
       const reusable = typeof saved === 'string' || (saved === undefined && defaultContexts.some(option => contextKey(option) === key));
       return apply(company, previous, {company:value, newContext:!reusable});
     };
-    const done = make('label', '', 'work-done');
-    const checkbox = make('input', '');
-    checkbox.type = 'checkbox';
-    checkbox.checked = item.complete;
-    checkbox.setAttribute('aria-label', (item.complete ? 'Reopen: ' : 'Mark complete: ') + item.title);
-    checkbox.onchange = async () => {
-      checkbox.disabled = true;
-      if (!await completeItem(item)) {
-        checkbox.checked = item.complete;
-        checkbox.disabled = false;
-      }
+    const done = make('div', '', 'work-done');
+    const button = make('button', item.complete ? 'Reopen' : 'Mark complete', 'work-view-email work-completion');
+    button.type = 'button';
+    button.disabled = savingTasks.has(item.id || item.task.id);
+    button.setAttribute('aria-label', button.textContent + ': ' + item.title);
+    button.onclick = async () => {
+      button.disabled = true;
+      if (!await completeItem(item)) button.disabled = false;
     };
-    done.append(checkbox);
+    done.append(button);
     row.append(added, clock, task, company, group, due, priority, review, done);
     return row;
   }
