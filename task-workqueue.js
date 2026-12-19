@@ -822,7 +822,7 @@
     async function apply(field, previous, changes) {
       row.setAttribute('aria-busy', 'true');
       fields.forEach(control => { control.disabled = true; });
-      checkbox.disabled = true;
+      actionButton.disabled = true;
       try {
         if (changes.newContext) await saveContexts([[contextKey(changes.company), changes.company]]);
         if (!await saveRowChanges(item, changes)) field.value = previous;
@@ -832,7 +832,7 @@
         showError(error.message);
       } finally {
         fields.forEach(control => { control.disabled = control === review && item.complete; });
-        checkbox.disabled = false;
+        actionButton.disabled = false;
         row.removeAttribute('aria-busy');
       }
     }
@@ -878,13 +878,13 @@
       return apply(company, previous, {company:value, newContext:!reusable});
     };
     const done = make('div', '', 'work-done');
-    const button = make('button', 'Actions', 'work-view-email work-row-actions');
-    button.type = 'button';
-    button.disabled = savingTasks.has(item.id || item.task.id);
-    button.setAttribute('aria-label', 'Actions for ' + item.title);
-    button.setAttribute('aria-haspopup', 'dialog');
-    button.onclick = () => openTaskActions(item);
-    done.append(button);
+    const actionButton = make('button', 'Actions', 'work-view-email work-row-actions');
+    actionButton.type = 'button';
+    actionButton.disabled = savingTasks.has(item.id || item.task.id);
+    actionButton.setAttribute('aria-label', 'Actions for ' + item.title);
+    actionButton.setAttribute('aria-haspopup', 'dialog');
+    actionButton.onclick = () => openTaskActions(item);
+    done.append(actionButton);
     row.append(added, clock, task, company, group, due, priority, review, done);
     return row;
   }
