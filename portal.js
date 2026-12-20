@@ -352,7 +352,9 @@ function portalNavBadge(color,glyph){return `<svg viewBox="0 0 32 32" width="100
    ['Appointments','appointments.html','calendar schedule meetings reminders'],
    ['Task Tracker','plan-tracker.html','todo priorities task due overdue follow up'],
    ['Finance','finance.html','budget checking savings balances transactions payments'],
-   ['Records','personal-records.html','family medical identification certificates documentation'],
+   ['Personal Records','personal-records.html','family medical identification certificates documentation'],
+   ['Online Accounts','accounts.html','private logins access records'],
+   ['Package Tracking','shipments.html','shipments deliveries ups fedex usps amazon'],
    ['Pets','pets.html','animal vet appointment medication reminder dogs']
   ];
   function clean(v){return v.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').trim()}
@@ -707,25 +709,42 @@ document.addEventListener('close',e=>{if(e.target.tagName==='DIALOG')for(const [
  else consolidate();
 })();
 
-/* Keep the module list stable regardless of the current page. */
+/* Pin daily actions before the alphabetical module list. */
 (() => {
- function sortModules(){
-  const nav=document.querySelector('.th-sidebar nav');
-  const heading=[...nav?.querySelectorAll('.th-nav-label')||[]].find(label=>label.textContent.trim()==='Modules');
-  if(!heading)return;
-  const modules=[];
-  for(let link=heading.nextElementSibling;link?.matches('a.th-nav-link');link=link.nextElementSibling){
-   const label=link.cloneNode(true);
+ const pinned = new Map([['plan-tracker.html', 0], ['appointments.html', 1]]);
+ const sidebarLabels = new Map([
+  ['accounts.html', 'Online Accounts'],
+  ['personal-records.html', 'Personal Records'],
+  ['shipments.html', 'Package Tracking']
+ ]);
+
+ function sortModules() {
+  const nav = document.querySelector('.th-sidebar nav');
+  const heading = [...nav?.querySelectorAll('.th-nav-label') || []]
+   .find(label => label.textContent.trim() === 'Modules');
+  if (!heading) return;
+
+  const modules = [];
+  for (let link = heading.nextElementSibling; link?.matches('a.th-nav-link'); link = link.nextElementSibling) {
+   const href = link.getAttribute('href');
+   const name = sidebarLabels.get(href);
+   if (name) {
+    const icon = link.querySelector('.th-nav-icon');
+    const label = document.createElement('span');
+    label.textContent = name;
+    link.replaceChildren(...(icon ? [icon, label] : [label]));
+   }
+   const label = link.cloneNode(true);
    label.querySelector('.th-nav-icon')?.remove();
-   modules.push({link,name:label.textContent.trim()});
+   modules.push({ link, name: label.textContent.trim(), priority: pinned.get(href) ?? pinned.size });
   }
-  modules.sort((a,b)=>a.name.localeCompare(b.name,'en'));
-  heading.after(...modules.map(module=>module.link));
+  modules.sort((a, b) => a.priority - b.priority || a.name.localeCompare(b.name, 'en'));
+  heading.after(...modules.map(module => module.link));
  }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sortModules);
+
+ if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sortModules);
  else sortModules();
 })();
-
 
 /* Load the iPhone-only finishing styles on every portal module. */
 (()=>{const link=document.createElement('link');link.rel='stylesheet';link.href='iphone-finish.css?v=20261216-mobile-refinement';document.head.append(link)})();
