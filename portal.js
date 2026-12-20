@@ -848,7 +848,7 @@ function init(){
  if(!document.body.matches('[data-th-page]')||document.querySelector('.tz-phone-subpage'))return;
  const page=document.body.getAttribute('data-th-page');if(page==='home')return;
  const main=document.querySelector('.th-page-content')||document.querySelector('.th-app-main > main')||document.querySelector('.th-app-main');if(!main)return;
- const labels={garage:'My Garage',fleet:'My Vehicles',medical:'Health Center',finance:'My Finances',accounts:'Accounts','bank-history':'Transaction History',credit:'Credit Center',investments:'Investments',taxes:'Taxes',legal:'Legal Records',bk:'Bankruptcy Records',identification:'Identification',family:'Family',education:'Education',pets:'My Pets',career:'Career',admin:'Portal Settings'};
+ const labels={garage:'My Garage',fleet:'My Vehicles',medical:'Health Center',finance:'My Finances',accounts:'Online Accounts','bank-history':'Transaction History',credit:'Credit Center',investments:'Investments',taxes:'Taxes',legal:'Legal Records',bk:'Bankruptcy Records',identification:'Identification',family:'Family',education:'Education',pets:'My Pets',career:'Career',admin:'Portal Settings'};
  const title=labels[page]||document.title.replace(/^TisZod\\s*[·|:-]\\s*/i,'')||'My Workspace';
  const hero=document.createElement('section');hero.className='tz-phone-subpage';
  const eyebrow=document.createElement('div');eyebrow.className='tz-phone-subpage-eyebrow';eyebrow.textContent='TISZOD / PERSONAL COMMAND CENTER';

@@ -1,0 +1,62 @@
+/* Keep the workspace heading aligned when switching modules. */
+body[data-th-page] .th-app-main > main.portal-section:has(.module-heading) {
+  box-sizing: border-box;
+  width: min(100%, 1400px);
+  max-width: none;
+  margin-inline: auto;
+  padding: clamp(16px, 3vw, 36px) clamp(14px, 3vw, 40px) 48px;
+}
+
+body[data-th-page] .th-app-main .portal-section .module-heading {
+  align-items: flex-start;
+  min-height: 216px;
+  margin: 0 0 22px;
+  padding: 36px clamp(23px, 4vw, 48px);
+  text-align: left;
+}
+
+body[data-th-page] .th-app-main .portal-section .module-heading > :first-child {
+  min-width: 0;
+  margin: 0;
+}
+
+body[data-th-page] .th-app-main .portal-section .module-heading > :not(:first-child) {
+  align-self: center;
+}
+
+body[data-th-page] .th-app-main .portal-section .module-heading h1 {
+  margin: 7px 0 6px;
+  font-size: clamp(32px, 4vw, 54px);
+  font-weight: 750;
+  line-height: 1.08;
+  letter-spacing: -.04em;
+}
+
+body[data-th-page] .th-app-main .portal-section .module-heading p {
+  margin: 7px 0 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+body[data-th-page] .th-app-main > .th-app-topbar > div:first-child {
+  min-inline-size: 152px;
+  min-block-size: 40px;
+}
+
+body[data-th-page] .th-app-main > .th-app-topbar > div:first-child > strong {
+  font-size: 16px;
+  line-height: 22px;
+}
+
+@media (max-width: 767px) {
+  body[data-th-page] .th-app-main .portal-section .module-heading {
+    min-height: 0;
+    padding: 18px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+
+  body[data-th-page] .th-app-main .portal-section .module-heading h1 {
+    font-size: clamp(29px, 6vw, 36px);
+  }
+}
