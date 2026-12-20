@@ -1,0 +1,26 @@
+/* Keep the previous frame visible while the next portal document paints. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+
+  ::view-transition { pointer-events: none; }
+  ::view-transition-old(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-new(root) {
+    animation: th-module-reveal 120ms ease-out both;
+    mix-blend-mode: normal;
+  }
+
+  @media (min-width: 768px) {
+    .th-sidebar { view-transition-name: th-sidebar; }
+    ::view-transition-group(th-sidebar) { animation-duration: 120ms; }
+    ::view-transition-old(th-sidebar) { animation: none; opacity: 0; }
+    ::view-transition-new(th-sidebar) { animation: none; mix-blend-mode: normal; }
+  }
+}
+
+@keyframes th-module-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
