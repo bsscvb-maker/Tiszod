@@ -33,7 +33,7 @@ jobs:
     timeout-minutes: 20
     env:
       PORTAL_URL: https://bsscvb-maker.github.io/Tiszod/
-      PORTAL_tracker-tasks.html personal-records.html career.html: 'ROUTES'
+      PORTAL_ROUTES: 'tracker-tasks.html personal-records.html career.html'
     steps:
       - name: Install Chromium and Playwright
         run: |
