@@ -16,12 +16,27 @@ body[data-th-page] .th-app-main .portal-section .module-heading {
 }
 
 body[data-th-page] .th-app-main .portal-section .module-heading > :first-child {
+  align-self: flex-start;
   min-width: 0;
   margin: 0;
+  padding: 0;
 }
 
 body[data-th-page] .th-app-main .portal-section .module-heading > :not(:first-child) {
   align-self: center;
+}
+
+body[data-th-page] .th-app-main .portal-section .module-heading .portal-section-kicker {
+  margin: 0;
+  font-size: 12px;
+  line-height: 14px;
+}
+
+@media (min-width: 768px) {
+  body[data-th-page] .th-app-main > .th-app-topbar {
+    box-sizing: border-box;
+    min-height: 94px;
+  }
 }
 
 body[data-th-page] .th-app-main .portal-section .module-heading h1 {
