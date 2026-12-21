@@ -659,7 +659,7 @@ body[data-th-page="medical"] .th-sidebar .medical-sidebar-tools .th-nav-icon {
 .medical-system-readout {
   position:absolute;inset:auto 8px 23px;z-index:6;pointer-events:none;
   display:grid;gap:2px;padding:6px 8px;border:1px solid #387698;border-radius:8px;
-  color:#e5f9ff;background:#061729ee;text-align:center;font:12px/1.25 Arial,sans-serif;
+  color:#e5f9ff;background:#061729ee;text-align:center;font:11px/1.2 Arial,sans-serif;
 }
 .medical-system-readout[hidden] {display:none}
 .medical-system-readout strong {color:#8beaff}
@@ -887,7 +887,7 @@ dialog:has(#medical-medication-editor-title)::backdrop{background:#040b14b3}
 .medical-apple-summary-grid .medical-apple-reading {padding:8px 10px}
 .medical-apple-summary-grid .medical-apple-reading time {font-size:11px}
 
-/* Fill the medical overview panels with readable, evenly sized cards. */
+/* Compact overview: fixed image thumbnails keep the row aligned with vitals. */
 #medical-current-medications,
 #medical-upcoming {
   display:flex;
@@ -899,62 +899,131 @@ dialog:has(#medical-medication-editor-title)::backdrop{background:#040b14b3}
   grid-auto-rows:1fr;
   align-items:stretch;
 }
-#medical-current-medications .medical-regimen>button.medical-injection-card {
-  display:grid;
-  grid-template-columns:minmax(0,1fr);
-  grid-template-rows:1fr;
+#medical-current-medications .medical-regimen>section.medical-injection-card {
+  display:flex;
+  flex-direction:column;
   align-items:stretch;
-  min-height:184px;
+  grid-column:auto;
+  min-height:0;
+  padding:0;
+  gap:0;
 }
-#medical-current-medications .medical-regimen>button.medical-injection-card:has(.medical-regimen-photo) {
-  grid-template-rows:minmax(100px,1fr) auto;
+#medical-current-medications .medical-regimen button.medical-regimen-photo {
+  flex:0 0 62px;
+  height:62px;
+  min-height:62px;
+  max-height:62px;
+  width:100%;
+  display:block;
+  position:relative;
+  padding:4px;
+  box-sizing:border-box;
+  border:0;
+  border-bottom:1px solid #28607a;
+  border-radius:0;
+  background:#09333a;
+  cursor:zoom-in;
+  overflow:hidden;
 }
-#medical-current-medications .medical-regimen .medical-regimen-photo {
-  height:auto;
-  min-height:100px;
+#medical-current-medications .medical-regimen button.medical-regimen-photo::after {
+  content:'↗';
+  position:absolute;
+  right:6px;
+  top:4px;
+  color:#bdefff;
+  font:16px/1 Arial,sans-serif;
 }
 #medical-current-medications .medical-regimen .medical-regimen-photo img {
-  width:100%;
   height:100%;
-  min-height:0;
+  max-height:54px;
+  width:100%;
   object-fit:contain;
   aspect-ratio:auto;
 }
-#medical-current-medications .medical-regimen .medical-regimen-copy {
+#medical-current-medications .medical-regimen button.medical-regimen-copy {
+  flex:1 1 auto;
   width:100%;
+  min-width:0;
   box-sizing:border-box;
+  display:grid;
   align-content:start;
-  gap:4px;
-  padding:9px 10px;
-  font-size:15px;
-  line-height:1.25;
+  text-align:left;
+  gap:2px;
+  padding:5px 7px;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  color:inherit;
+  font:13px/1.2 Arial,sans-serif;
+  cursor:pointer;
 }
 #medical-current-medications .medical-regimen .medical-regimen-copy strong {
-  font-size:15px;
-  line-height:1.25;
+  font-size:13px;
+  line-height:1.2;
+}
+#medical-current-medications .medical-regimen button:focus-visible {
+  outline:2px solid #6de2ff;
+  outline-offset:-2px;
 }
 #medical-upcoming .medical-progress-row {
   flex:1 1 0;
-  min-height:64px;
+  min-height:58px;
   box-sizing:border-box;
-  grid-template-columns:32px minmax(0,1fr);
-  gap:10px;
-  padding:9px 12px;
-  font-size:16px;
-  line-height:1.25;
-  margin-bottom:7px;
+  grid-template-columns:30px minmax(0,1fr);
+  gap:8px;
+  padding:7px 10px;
+  font-size:14px;
+  line-height:1.2;
+  margin-bottom:6px;
 }
 #medical-upcoming .medical-progress-row:last-child {margin-bottom:0}
-#medical-upcoming .medical-progress-row i {width:28px;font-size:25px}
-#medical-upcoming .medical-progress-row i svg {width:25px;height:25px}
-#medical-upcoming .medical-progress-row span span {font-size:14px;overflow-wrap:anywhere}
+#medical-upcoming .medical-progress-row i {width:24px;font-size:22px}
+#medical-upcoming .medical-progress-row i svg {width:22px;height:22px}
+#medical-upcoming .medical-progress-row span span {font-size:13px;overflow-wrap:anywhere}
+.medical-photo-viewer {
+  box-sizing:border-box;
+  max-width:calc(100vw - 24px);
+  max-height:calc(100vh - 24px);
+  overflow:auto;
+  padding:18px;
+  border:1px solid #396179;
+  border-radius:12px;
+  background:#0b1e2d;
+  color:#e4f3ff;
+}
+.medical-photo-viewer::backdrop {background:#040b14c9}
+.medical-photo-viewer h2 {font-size:18px;margin:0 0 10px}
+.medical-photo-stage {
+  display:grid;
+  place-items:center;
+  width:min(72vw,56vh,460px);
+  aspect-ratio:1;
+  overflow:hidden;
+  margin-inline:auto;
+  background:#09333a;
+  border:1px solid #396179;
+  border-radius:8px;
+}
+.medical-photo-stage img {
+  width:100%;
+  height:100%;
+  min-width:0;
+  min-height:0;
+  object-fit:contain;
+  transform-origin:center;
+  transition:transform .2s ease;
+}
+.medical-photo-tools {display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.medical-photo-tools button {border:1px solid #396179;border-radius:7px;background:#153d50;color:#e4f3ff;padding:8px 12px;cursor:pointer}
+.medical-photo-note {max-width:460px;color:#b6cad9;font-size:12px;margin:10px 0 0}
+@media(prefers-reduced-motion:reduce){.medical-photo-stage img{transition:none}}
 
 /* Compact private refill summary inside each current oral-medication card. */
 #medical-current-medications .medical-refill-summary {
   display:grid;
-  gap:4px;
-  margin-top:5px;
-  padding:7px;
+  gap:3px;
+  margin-top:4px;
+  padding:5px;
   border:1px solid #396179;
   border-radius:7px;
   background:#0b2436;
