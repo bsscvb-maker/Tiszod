@@ -1066,3 +1066,12 @@ dialog:has(#medical-medication-editor-title)::backdrop{background:#040b14b3}
 #medical-refills input {width:100%;min-width:0;box-sizing:border-box;padding:8px;border:1px solid #396179;border-radius:6px;background:#102536;color:#e4f3ff}
 #medical-refills button {border:1px solid #396179;border-radius:7px;background:#153d50;color:#e4f3ff;padding:8px 12px;cursor:pointer}
 #medical-refills .medical-refill-dialog-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+
+/* The 3D canvas is confined to the medication photo dialog; no overview layout changes. */
+.medical-spin-stage {position:relative;touch-action:none;}
+.medical-spin-stage > img[hidden],.medical-spin-stage > canvas[hidden] {display:none!important}
+.medical-spin-stage > .medical-spin-canvas {display:block;width:100%;height:100%;min-width:0;min-height:0;cursor:grab;touch-action:none;outline-offset:-3px}
+.medical-spin-stage > .medical-spin-canvas:active {cursor:grabbing}
+.medical-spin-stage > .medical-spin-canvas:focus-visible {outline:2px solid #6de2ff}
+.medical-spin-status {text-align:center;color:#b6cad9;font-size:12px;margin:8px 0 0}
+.medical-spin-viewer .medical-photo-tools button:disabled {opacity:.45;cursor:default}
