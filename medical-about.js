@@ -996,6 +996,7 @@
           ? ()=>openInjectionHistory({name,dose:amount,schedule,edit})
           : edit);
         card.className='medical-injection-card';
+        if(activeList==='currentList'&&!hasHistory)card.dataset.refillMedication=name;
         card.setAttribute('aria-haspopup','dialog');
         card.setAttribute('aria-label',hasHistory ? name+' injection history' : 'Edit '+name);
         const info=make('span');info.className='medical-regimen-copy';
@@ -1038,6 +1039,7 @@
         medicationPanel.append(list);
       }else medicationPanel.append(make('p','No current medications have been confirmed.'));
     }
+    window.thMedicalRefills?.render();
     if(loadMessage)target.append(make('p',loadMessage));
   }
   function edit() {
