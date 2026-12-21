@@ -144,15 +144,13 @@
     return inches?Number(inches[1]):0;
   }
   const isCompoundedTirzepatide=name=>/^compounded tirzepatide\b/i.test(name);
-  const saturdayInjection=(name,schedule='')=>isCompoundedTirzepatide(name)&&(
-    /\bsaturdays?\b/i.test(schedule)||(/levocarnitine/i.test(name)&&/^(?:once )?weekly$/i.test(schedule))
-  );
-  function nextCheckDates(today,injectionLogged,weightLogged){
+  const injectionWeekday=(name,schedule='')=>{if(!isCompoundedTirzepatide(name))return null;const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];const i=days.findIndex(day=>new RegExp('\\b'+day+'s?\\b','i').test(schedule));return i>=0?i:(/levocarnitine/i.test(name)&&/^(?:once )?weekly$/i.test(schedule)?6:null);};
+  function nextCheckDates(today,injectionLogged,weightLogged,weekday=6){
     const date=new Date(today);
-    const daysToSaturday=(6-date.getUTCDay()+7)%7;
+    const daysToInjection=(weekday-date.getUTCDay()+7)%7;
     const offsetDate=days=>new Date(date.getTime()+days*86400000).toISOString().slice(0,10);
     return {
-      injection:offsetDate(daysToSaturday||(injectionLogged?7:0)),
+      injection:offsetDate(daysToInjection||(injectionLogged?7:0)),
       weight:offsetDate(weightLogged?1:0)
     };
   }
@@ -905,10 +903,10 @@
     const today=[parts.year,parts.month,parts.day].join('-');
     const upcoming=dates=>dates.filter(date=>/^\d{4}-\d{2}-\d{2}$/.test(date||'')&&date>=today&&Number.isFinite(Date.parse(date))).sort()[0];
     const nextDate=new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
-    const saturdayRegimen=medicationLines(profile.currentList).some(entry=>{
+    const injectionDay=medicationLines(profile.currentList).map(entry=>{
       const [name,,schedule]=entry.split('|').map(value=>value.trim());
-      return saturdayInjection(name,schedule);
-    });
+      return injectionWeekday(name,schedule);
+    }).find(day=>day!==null);
     const injectionLogged=injections.some(row=>row.date===today&&isCompoundedTirzepatide(row.product)&&canEditDose(row));
     const weightLogged=weightRows.some(row=>{
       if(/^\d{4}-\d{2}-\d{2}$/.test(row.date||''))return row.date===today;
@@ -917,8 +915,8 @@
       const fields=Object.fromEntries(eastern.formatToParts(time).map(({type,value})=>[type,value]));
       return [fields.year,fields.month,fields.day].join('-')===today;
     });
-    const nextChecks=nextCheckDates(today,injectionLogged,weightLogged);
-    const injectionDate=saturdayRegimen?nextChecks.injection:upcoming([profile.nextInjectionDate,medicationSource?.nextInjectionDate]);
+    const nextChecks=nextCheckDates(today,injectionLogged,weightLogged,injectionDay??6);
+    const injectionDate=injectionDay!==undefined?nextChecks.injection:upcoming([profile.nextInjectionDate,medicationSource?.nextInjectionDate]);
     for(const [label,symbol,date] of [
       ['Next Injection','syringe',injectionDate],
       ['Next Weight Check','⚖',nextChecks.weight],
@@ -990,7 +988,7 @@
       for(const [index,entry] of userList.entries()){
         const [name,dose,savedSchedule]=entry.split('|').map(value=>value.trim());
         const activeList = medicationTab;
-        const schedule=activeList==='currentList'&&saturdayInjection(name,savedSchedule)?'Every Saturday':savedSchedule;
+        const weekday=injectionWeekday(name,savedSchedule);const schedule=activeList==='currentList'&&weekday!==null?'Every '+['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][weekday]:savedSchedule;
         const edit = () => editMedication(entry,index,activeList);
         const amount = activeList==='currentList' ? loggedMedicationAmount(name,dose) : dose;
         const hasHistory = isCompoundedTirzepatide(name) || /zepbound/i.test(name);
