@@ -1,0 +1,31 @@
+name: Medical regression checks
+on:
+  push:
+    paths:
+      - 'medical*.js'
+      - 'medical.html'
+      - 'tests/medical-regression.test.cjs'
+      - '.github/workflows/medical-regression.yml'
+  pull_request:
+    paths:
+      - 'medical*.js'
+      - 'medical.html'
+      - 'tests/medical-regression.test.cjs'
+      - '.github/workflows/medical-regression.yml'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check medical JavaScript syntax
+        run: for file in medical*.js; do node --check "$file" || exit 1; done
+      - name: Run synthetic medical regression tests
+        run: node --test tests/medical-regression.test.cjs

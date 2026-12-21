@@ -329,17 +329,22 @@
       : imported && !exportTime ? stamp + ' · Saved snapshot' : stamp;
     syncStatus.title = exportTime ? 'Latest daily export in Drive: ' + displayDate(exportTime) + ' ET' : '';
   }
+  const signedIn=()=>typeof thAuthorized==='function'&&thAuthorized();
   function sync() {
-    if (!readPrivate || privateRead) return;
+    if (!readPrivate || privateRead || !signedIn()) return;
+    const reader=readPrivate,token=thToken;
     error = false;
-    privateRead = Promise.resolve().then(readPrivate).then(result => {
+    privateRead = Promise.resolve().then(reader).then(result => {
+      if(!signedIn()||thToken!==token||reader!==readPrivate)return;
       loaded = true;
       imported = result;
       indexHistory(result);
       showLatestVitals?.(latestVitals(imported?.metrics), readingStatus);
-    }).catch(() => {error = true;}).finally(() => {
-      lastChecked = new Date().toISOString();
+    }).catch(() => {if(signedIn()&&thToken===token&&reader===readPrivate)error = true;}).finally(() => {
       privateRead = null;
+      if(!signedIn()||thToken!==token)return;
+      if(reader!==readPrivate){sync();return;}
+      lastChecked = new Date().toISOString();
       updateSyncControls();
       if (!panel.hidden) render();
     });
@@ -347,13 +352,13 @@
     if (!panel.hidden) render();
   }
   function checkScheduledSync() {
-    if (document.hidden || !readPrivate || privateRead) return;
+    if (document.hidden || !readPrivate || privateRead || !signedIn()) return;
     const now = Date.now();
     const [day, time] = easternClock.format(now).split(' ');
-    if (time < '08:31' || now - lastAutoCheck < 5 * 60 * 1000) return;
+    if (time < '08:31' || now - lastAutoCheck < (time >= '09:31' ? 30 : 5) * 60 * 1000) return;
     const exportTime = Date.parse(imported?.exportModifiedTime);
     const fresh = !error && Number.isFinite(exportTime) && easternClock.format(exportTime) >= day + ' 08:30';
-    if (lastAutoDay === day && (fresh || time >= '09:31')) return;
+    if (lastAutoDay === day && fresh) return;
     lastAutoDay = day;
     lastAutoCheck = now;
     sync();
