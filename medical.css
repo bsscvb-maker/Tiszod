@@ -659,7 +659,7 @@ body[data-th-page="medical"] .th-sidebar .medical-sidebar-tools .th-nav-icon {
 .medical-system-readout {
   position:absolute;inset:auto 8px 23px;z-index:6;pointer-events:none;
   display:grid;gap:2px;padding:6px 8px;border:1px solid #387698;border-radius:8px;
-  color:#e5f9ff;background:#061729ee;text-align:center;font:11px/1.2 Arial,sans-serif;
+  color:#e5f9ff;background:#061729ee;text-align:center;font:12px/1.25 Arial,sans-serif;
 }
 .medical-system-readout[hidden] {display:none}
 .medical-system-readout strong {color:#8beaff}
@@ -997,6 +997,8 @@ dialog:has(#medical-medication-editor-title)::backdrop{background:#040b14b3}
   display:grid;
   place-items:center;
   width:min(72vw,56vh,460px);
+  height:min(72vw,56vh,460px);
+  grid-template: minmax(0,1fr) / minmax(0,1fr);
   aspect-ratio:1;
   overflow:hidden;
   margin-inline:auto;
@@ -1028,7 +1030,7 @@ dialog:has(#medical-medication-editor-title)::backdrop{background:#040b14b3}
   border-radius:7px;
   background:#0b2436;
   color:#dceefa;
-  font:12px/1.25 Arial,sans-serif;
+  font:11px/1.2 Arial,sans-serif;
 }
 #medical-current-medications .medical-refill-summary .medical-refill-line {
   display:flex;
