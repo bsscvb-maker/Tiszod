@@ -886,3 +886,112 @@ dialog:has(#medical-medication-editor-title)::backdrop{background:#040b14b3}
 .medical-chart-summary :is(strong,b) {color:#d6e7f6}
 .medical-apple-summary-grid .medical-apple-reading {padding:8px 10px}
 .medical-apple-summary-grid .medical-apple-reading time {font-size:11px}
+
+/* Fill the medical overview panels with readable, evenly sized cards. */
+#medical-current-medications,
+#medical-upcoming {
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+}
+#medical-current-medications .medical-regimen {
+  flex:1 1 auto;
+  grid-auto-rows:1fr;
+  align-items:stretch;
+}
+#medical-current-medications .medical-regimen>button.medical-injection-card {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:1fr;
+  align-items:stretch;
+  min-height:184px;
+}
+#medical-current-medications .medical-regimen>button.medical-injection-card:has(.medical-regimen-photo) {
+  grid-template-rows:minmax(100px,1fr) auto;
+}
+#medical-current-medications .medical-regimen .medical-regimen-photo {
+  height:auto;
+  min-height:100px;
+}
+#medical-current-medications .medical-regimen .medical-regimen-photo img {
+  width:100%;
+  height:100%;
+  min-height:0;
+  object-fit:contain;
+  aspect-ratio:auto;
+}
+#medical-current-medications .medical-regimen .medical-regimen-copy {
+  width:100%;
+  box-sizing:border-box;
+  align-content:start;
+  gap:4px;
+  padding:9px 10px;
+  font-size:15px;
+  line-height:1.25;
+}
+#medical-current-medications .medical-regimen .medical-regimen-copy strong {
+  font-size:15px;
+  line-height:1.25;
+}
+#medical-upcoming .medical-progress-row {
+  flex:1 1 0;
+  min-height:64px;
+  box-sizing:border-box;
+  grid-template-columns:32px minmax(0,1fr);
+  gap:10px;
+  padding:9px 12px;
+  font-size:16px;
+  line-height:1.25;
+  margin-bottom:7px;
+}
+#medical-upcoming .medical-progress-row:last-child {margin-bottom:0}
+#medical-upcoming .medical-progress-row i {width:28px;font-size:25px}
+#medical-upcoming .medical-progress-row i svg {width:25px;height:25px}
+#medical-upcoming .medical-progress-row span span {font-size:14px;overflow-wrap:anywhere}
+
+/* Compact private refill summary inside each current oral-medication card. */
+#medical-current-medications .medical-refill-summary {
+  display:grid;
+  gap:4px;
+  margin-top:5px;
+  padding:7px;
+  border:1px solid #396179;
+  border-radius:7px;
+  background:#0b2436;
+  color:#dceefa;
+  font:12px/1.25 Arial,sans-serif;
+}
+#medical-current-medications .medical-refill-summary .medical-refill-line {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  align-items:baseline;
+  gap:2px 6px;
+}
+#medical-current-medications .medical-refill-summary .medical-refill-line b {
+  color:#eaf8ff;
+  font-weight:700;
+  overflow-wrap:anywhere;
+}
+#medical-current-medications .medical-refill-summary[data-due="true"] {
+  border-color:#e7be57;
+}
+#medical-current-medications .medical-refill-summary[data-due="true"] .medical-refill-line:last-child b {
+  color:#fbd773;
+}
+#medical-refills.medical-refill-dialog {
+  max-width:min(420px,calc(100% - 2rem));
+  max-height:90vh;
+  overflow:auto;
+  padding:18px;
+  border:1px solid #396179;
+  border-radius:12px;
+  background:#0b1e2d;
+  color:#e4f3ff;
+}
+#medical-refills::backdrop {background:#040b14b3}
+#medical-refills form {display:grid;gap:10px}
+#medical-refills label {display:grid;gap:4px}
+#medical-refills input {width:100%;min-width:0;box-sizing:border-box;padding:8px;border:1px solid #396179;border-radius:6px;background:#102536;color:#e4f3ff}
+#medical-refills button {border:1px solid #396179;border-radius:7px;background:#153d50;color:#e4f3ff;padding:8px 12px;cursor:pointer}
+#medical-refills .medical-refill-dialog-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
