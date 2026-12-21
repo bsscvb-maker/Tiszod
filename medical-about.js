@@ -632,21 +632,121 @@
     dialog.showModal();
   }
 
+  // Illustrative 3D models only: the saved photograph remains available unchanged.
+  let medicationThree;
   function openMedicationPhoto(name,source,alt,trigger) {
-    const dialog=make('dialog');dialog.className='medical-photo-viewer';
+    const dialog=make('dialog');dialog.className='medical-photo-viewer medical-spin-viewer';
     const title=make('h2',name);title.id='medical-photo-viewer-title';
     dialog.setAttribute('aria-labelledby',title.id);
-    const stage=make('div');stage.className='medical-photo-stage';
+    const stage=make('div');stage.className='medical-photo-stage medical-spin-stage';
     const photo=make('img');photo.src=source;photo.alt=alt;stage.append(photo);
     const tools=make('div');tools.className='medical-photo-tools';
-    let turn=0;
-    const rotate=degrees=>{turn+=degrees;photo.style.transform='rotate('+turn+'deg)';};
-    tools.append(action('↶ Rotate left',()=>rotate(-90)),action('↷ Rotate right',()=>rotate(90)),action('Reset',()=>{turn=0;photo.style.transform='rotate(0deg)';}),action('Close',()=>dialog.close()));
-    const note=make('p','Rotate the saved photo to inspect its label. Other sides of the medication are not shown.');
+    const status=make('p','Loading interactive 3D model…');status.className='medical-spin-status';status.setAttribute('role','status');
+    let engine=null,closed=false,mode='model',turn=0;
+    const left=action('↶ Left',()=>engine&&mode==='model'?engine.rotate(-Math.PI/4,0):rotatePhoto(-90));
+    const right=action('↷ Right',()=>engine&&mode==='model'?engine.rotate(Math.PI/4,0):rotatePhoto(90));
+    const zoomIn=action('Zoom +',()=>engine?.zoom(-.4));
+    const zoomOut=action('Zoom −',()=>engine?.zoom(.4));
+    const spin=action('Auto spin',()=>{if(!engine)return;const on=engine.toggleSpin();spin.textContent=on?'Pause spin':'Auto spin';spin.setAttribute('aria-pressed',String(on));});
+    spin.setAttribute('aria-pressed','false');
+    const reset=action('Reset',()=>{engine?.reset();turn=0;photo.style.transform='rotate(0deg)';spin.textContent='Auto spin';spin.setAttribute('aria-pressed','false');});
+    const toggle=action('Original photo',()=>{if(!engine)return;setMode(mode==='model'?'photo':'model');});
+    const close=action('Close',()=>dialog.close());
+    const note=make('p','Decorative 3D illustration — not for identifying, verifying, or dosing medication. Original photo is unchanged.');
     note.className='medical-photo-note';
-    dialog.append(title,stage,tools,note);
-    dialog.addEventListener('close',()=>{dialog.remove();if(trigger?.isConnected)trigger.focus();},{once:true});
+    function rotatePhoto(degrees){turn+=degrees;photo.style.transform='rotate('+turn+'deg)';}
+    function setMode(next){
+      mode=next;photo.hidden=next==='model'&&!!engine;
+      if(engine){engine.canvas.hidden=next!=='model';if(next!=='model'){engine.stopSpin();spin.textContent='Auto spin';spin.setAttribute('aria-pressed','false');}else engine.resize();}
+      for(const button of [zoomIn,zoomOut,spin])button.disabled=!engine||next!=='model';
+      toggle.disabled=!engine;toggle.textContent=next==='model'?'Original photo':'3D model';
+      status.textContent=next==='model'?'Drag to rotate in any direction · scroll or pinch to zoom':'Original saved photo';
+    }
+    for(const button of [zoomIn,zoomOut,spin,toggle])button.disabled=true;
+    tools.append(left,right,zoomIn,zoomOut,spin,reset,toggle,close);
+    dialog.append(title,stage,status,tools,note);
+    dialog.addEventListener('close',()=>{closed=true;engine?.dispose();dialog.remove();if(trigger?.isConnected)trigger.focus();},{once:true});
     document.body.append(dialog);dialog.showModal();
+    (medicationThree??=import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js').catch(error=>{medicationThree=null;throw error;})).then(THREE=>{
+      if(closed)return;
+      engine=createMedicationSpin(THREE,stage,name);
+      setMode('model');
+    }).catch(()=>{if(closed)return;engine?.dispose();engine=null;setMode('photo');status.textContent='3D unavailable on this device; the original photo is still available.';});
+  }
+
+  function createMedicationSpin(T,stage,name){
+    const group=new T.Group(),scene=new T.Scene();
+    scene.add(group);
+    const camera=new T.PerspectiveCamera(35,1,.1,100);camera.position.set(0,0,5.5);
+    const renderer=new T.WebGLRenderer({alpha:true,antialias:true});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+    renderer.outputColorSpace=T.SRGBColorSpace;renderer.setClearColor(0x092b38,0);
+    const canvas=renderer.domElement;canvas.className='medical-spin-canvas';canvas.tabIndex=0;
+    canvas.setAttribute('aria-label','Interactive illustrative medication model. Use arrow keys to rotate, plus or minus to zoom.');
+    stage.append(canvas);
+    scene.add(new T.HemisphereLight(0xe6f7ff,0x60717f,2.1));
+    const light=new T.DirectionalLight(0xffffff,3.1);light.position.set(-3,5,5);scene.add(light);
+    const rim=new T.DirectionalLight(0x82d4ff,1.7);rim.position.set(3,1,-4);scene.add(rim);
+    const mat=(color,roughness=.48,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
+    function mesh(geometry,material,x=0,y=0,z=0){const object=new T.Mesh(geometry,material);object.position.set(x,y,z);group.add(object);return object;}
+    function texture(draw,w=512,h=512){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t;}
+    function textPlane(draw,w,h,z,back=false){
+      const map=texture(draw),m=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+      const o=mesh(new T.PlaneGeometry(w,h),m,0,0,z);if(back)o.rotation.y=Math.PI;
+    }
+    const isPeach=/citalopram/i.test(name),isVial=/tirzepatide|zepbound/i.test(name);
+    if(isVial){
+      const glass=mat(0x784018,.22,.12);
+      const profile=[[0,-1.08],[.44,-1.08],[.54,-1.04],[.58,-.94],[.58,.25],[.55,.39],[.37,.56],[.33,.66],[.33,.81],[0,.81]];
+      mesh(new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),64),glass);
+      mesh(new T.CylinderGeometry(.41,.41,.28,64),mat(0xc9d3d8,.29,.72),0,.79);
+      mesh(new T.CylinderGeometry(.46,.46,.19,64),mat(0x0879cc,.35),0,1.015);
+      // Generic decorative wrap; deliberately does not reproduce prescription-specific details.
+      const label=texture((ctx,w,h)=>{
+        ctx.fillStyle='#e7edf0';ctx.fillRect(0,0,w,h);
+        ctx.fillStyle='#145c9c';ctx.fillRect(0,0,w,h*.10);ctx.fillRect(0,h*.88,w,h*.12);
+        ctx.fillStyle='#17334d';ctx.font='bold 49px Arial';ctx.textAlign='center';
+        ctx.fillText('TIRZEPATIDE',w*.5,h*.39);
+        ctx.font='28px Arial';ctx.fillText('+ LEVOCARNITINE',w*.5,h*.53);
+        ctx.font='22px Arial';ctx.fillText('ILLUSTRATIVE MODEL',w*.5,h*.73);
+      },1024,384);
+      const wrap=mesh(new T.CylinderGeometry(.584,.584,.91,64,1,true),new T.MeshStandardMaterial({map:label,roughness:.65,side:T.DoubleSide}),0,-.25);
+      wrap.rotation.y=Math.PI;
+      // Cap seal and subtle vertical ridges make the silhouette readable from all sides.
+      for(let i=0;i<28;i++){let angle=i*Math.PI*2/28;const g=mesh(new T.BoxGeometry(.017,.155,.027),mat(0x0b76bb,.45),Math.sin(angle)*.455,1.015,Math.cos(angle)*.455);g.rotation.y=angle;}
+    }else{
+      const s=new T.Shape();
+      if(isPeach){
+        const r=.34,x=.88;s.moveTo(-x+r,-r);s.lineTo(x-r,-r);s.absarc(x-r,0,r,-Math.PI/2,Math.PI/2,false);s.lineTo(-x+r,r);s.absarc(-x+r,0,r,Math.PI/2,Math.PI*1.5,false);
+      }else{s.absarc(0,0,.69,0,Math.PI*2,false);}
+      const geo=new T.ExtrudeGeometry(s,{depth:.19,bevelEnabled:true,bevelSegments:6,steps:1,bevelSize:.105,bevelThickness:.10,curveSegments:40});
+      geo.translate(0,0,-.095);
+      mesh(geo,mat(isPeach?0xe8a58b:0xe9e2c3,.66));
+      const lettering=(ctx,w,h,lines,score=false)=>{
+        ctx.clearRect(0,0,w,h);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 145px Arial';
+        if(score){ctx.strokeStyle='#996550';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(w/2,h*.08);ctx.lineTo(w/2,h*.92);ctx.stroke();}
+        for(const [txt,x,y] of lines){ctx.fillStyle=isPeach?'#f3b79f':'#4f4b3a';ctx.fillText(txt,x*w+2,y*h+2);ctx.fillStyle=isPeach?'#9e6550':'#494736';ctx.fillText(txt,x*w,y*h);}
+      };
+      if(isPeach){textPlane((ctx,w,h)=>lettering(ctx,w,h,[['0',.28,.5],['6',.72,.5]],true),1.58,.58,.197);textPlane((ctx,w,h)=>lettering(ctx,w,h,[['A',.5,.5]]),1.58,.58,-.197,true);}
+      else {textPlane((ctx,w,h)=>lettering(ctx,w,h,[['G',.5,.31],['785',.5,.67]]),1.1,1.08,.197);}
+    }
+    let yaw=-.18,pitch=.13,frame=0,spinning=false,disposed=false,last=0;
+    const draw=()=>{if(disposed)return;group.rotation.set(pitch,yaw,0,'YXZ');renderer.render(scene,camera);};
+    const resize=()=>{if(disposed||canvas.hidden)return;const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();draw();};
+    const rotate=(x,y)=>{yaw+=x;pitch+=y;draw();};
+    const zoom=delta=>{camera.position.z=Math.max(3.1,Math.min(10,camera.position.z+delta));draw();};
+    const animate=t=>{if(!spinning||disposed)return;const dt=last?Math.min(.05,(t-last)/1000):0;last=t;rotate(dt*.8,0);frame=requestAnimationFrame(animate);};
+    const stopSpin=()=>{spinning=false;cancelAnimationFrame(frame);last=0;};
+    const toggleSpin=()=>{if(spinning)stopSpin();else{spinning=true;frame=requestAnimationFrame(animate);}return spinning;};
+    const pointers=new Map();let priorDistance=0;
+    function distance(){const p=[...pointers.values()];return p.length===2?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0;}
+    canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});priorDistance=distance();canvas.focus();});
+    canvas.addEventListener('pointermove',e=>{const previous=pointers.get(e.pointerId);if(!previous)return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1)rotate((e.clientX-previous.x)*.012,(e.clientY-previous.y)*.012);else if(pointers.size===2){const d=distance();if(priorDistance)zoom((priorDistance-d)*.013);priorDistance=d;}});
+    const release=e=>{pointers.delete(e.pointerId);priorDistance=distance();};
+    for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,release);
+    canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY*.004);},{passive:false});
+    canvas.addEventListener('keydown',e=>{const moves={ArrowLeft:[-.25,0],ArrowRight:[.25,0],ArrowUp:[0,-.25],ArrowDown:[0,.25]};if(moves[e.key]){e.preventDefault();rotate(...moves[e.key]);}else if(e.key==='+'||e.key==='='){e.preventDefault();zoom(-.4);}else if(e.key==='-'){e.preventDefault();zoom(.4);}});
+    const observer=new ResizeObserver(resize);observer.observe(stage);resize();
+    return {canvas,resize,rotate,zoom,toggleSpin,stopSpin,reset(){stopSpin();yaw=-.18;pitch=.13;camera.position.z=5.5;draw();},dispose(){disposed=true;stopSpin();observer.disconnect();const materials=new Set(),geometries=new Set(),textures=new Set();group.traverse(o=>{if(o.geometry)geometries.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material]){materials.add(m);if(m.map)textures.add(m.map);}});geometries.forEach(g=>g.dispose());textures.forEach(t=>t.dispose());materials.forEach(m=>m.dispose());renderer.dispose();renderer.forceContextLoss();canvas.remove();}};
   }
 
   function renderProfile() {
