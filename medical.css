@@ -948,3 +948,50 @@ dialog:has(#medical-medication-editor-title)::backdrop{background:#040b14b3}
 #medical-upcoming .medical-progress-row i {width:28px;font-size:25px}
 #medical-upcoming .medical-progress-row i svg {width:25px;height:25px}
 #medical-upcoming .medical-progress-row span span {font-size:14px;overflow-wrap:anywhere}
+
+/* Compact private refill summary inside each current oral-medication card. */
+#medical-current-medications .medical-refill-summary {
+  display:grid;
+  gap:4px;
+  margin-top:5px;
+  padding:7px;
+  border:1px solid #396179;
+  border-radius:7px;
+  background:#0b2436;
+  color:#dceefa;
+  font:12px/1.25 Arial,sans-serif;
+}
+#medical-current-medications .medical-refill-summary .medical-refill-line {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  align-items:baseline;
+  gap:2px 6px;
+}
+#medical-current-medications .medical-refill-summary .medical-refill-line b {
+  color:#eaf8ff;
+  font-weight:700;
+  overflow-wrap:anywhere;
+}
+#medical-current-medications .medical-refill-summary[data-due="true"] {
+  border-color:#e7be57;
+}
+#medical-current-medications .medical-refill-summary[data-due="true"] .medical-refill-line:last-child b {
+  color:#fbd773;
+}
+#medical-refills.medical-refill-dialog {
+  max-width:min(420px,calc(100% - 2rem));
+  max-height:90vh;
+  overflow:auto;
+  padding:18px;
+  border:1px solid #396179;
+  border-radius:12px;
+  background:#0b1e2d;
+  color:#e4f3ff;
+}
+#medical-refills::backdrop {background:#040b14b3}
+#medical-refills form {display:grid;gap:10px}
+#medical-refills label {display:grid;gap:4px}
+#medical-refills input {width:100%;min-width:0;box-sizing:border-box;padding:8px;border:1px solid #396179;border-radius:6px;background:#102536;color:#e4f3ff}
+#medical-refills button {border:1px solid #396179;border-radius:7px;background:#153d50;color:#e4f3ff;padding:8px 12px;cursor:pointer}
+#medical-refills .medical-refill-dialog-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
