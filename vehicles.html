@@ -344,7 +344,7 @@ main:has(#categoryView:not([hidden]),#vehicleLoading:not([hidden])) .topline{dis
 .has-floor-plan #assetPhoto{grid-area:photo}.has-floor-plan #photoSummary{grid-area:summary;min-width:0}.has-floor-plan .photo-upload{grid-area:upload;justify-self:start}.has-floor-plan #photoUploadStatus{grid-area:status}.has-floor-plan #photoUploadStatus:empty{display:none}
 .asset-floor-plan{grid-area:plan;display:block;color:inherit;text-decoration:none}.asset-floor-plan[hidden]{display:none}.asset-floor-plan img{display:block;width:100%;height:auto;background:white;border-radius:6px}.asset-floor-plan span{display:block;margin-bottom:8px;font-weight:700}
 @media(max-width:950px){.photo-manager.has-floor-plan{grid-template-columns:minmax(0,1fr);grid-template-areas:"photo" "upload" "status" "summary" "plan"}.asset-floor-plan{max-width:540px}}
-#assetView #assetPhoto .asset-photo{display:block;width:100%;height:auto;aspect-ratio:1/1;max-width:100%;max-height:none;object-fit:cover;object-position:center;transform:none;background:transparent;padding:0;box-sizing:border-box}
+#assetView #assetPhoto .asset-photo{display:block;width:auto;height:auto;max-width:100%;max-height:520px;object-fit:contain;object-position:center;transform:none;background:transparent;padding:0;box-sizing:border-box;margin:auto}
 @media(max-width:620px){#categoryView #assetGrid .card-photo{flex-basis:42%;width:42%;height:auto}}
 </style>
 <link rel="stylesheet" href="fleet-maintenance-light.css?v=2">
@@ -553,12 +553,12 @@ body[data-th-page="fleet"] #categoryView #assetGrid .card-service > .antique-dea
 .mileage-dialog [role=status]{min-height:22px;margin:12px 0 0;color:#ffb5b5}
 #assetGrid button:focus-visible,#assetPhoto img:focus-visible{outline:3px solid #b5d5ff;outline-offset:3px}
 #assetPhoto img{cursor:zoom-in}
-.photo-preview{width:min(900px,calc(100vw - 36px));max-height:90vh;padding:18px;border:1px solid #6489b7;border-radius:12px;background:#142236;color:#f2f7ff;box-shadow:0 24px 70px #000b}
+.photo-preview{box-sizing:border-box;width:calc(100vw - 24px);max-width:none;height:calc(100dvh - 24px);max-height:none;padding:14px;border:1px solid #6489b7;border-radius:12px;background:#142236;color:#f2f7ff;box-shadow:0 24px 70px #000b;overflow:hidden}.photo-preview[open]{display:flex;flex-direction:column}
 .photo-preview::backdrop{background:#020713c9}
-.photo-preview-head{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:12px}
+.photo-preview-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;flex-wrap:wrap}.photo-preview-actions{display:flex;gap:8px;flex-wrap:wrap}.photo-preview-status{font-size:13px;color:#c5d8ee;margin:0 0 8px}
 .photo-preview-head strong{font-size:18px;line-height:1.3}
 .photo-preview-head button{padding:8px 14px;border:1px solid #8bb7ef;border-radius:6px;background:#244a7b;color:white;font-size:16px;font-weight:750;cursor:pointer}
-.photo-preview img{display:block;width:100%;max-height:calc(90vh - 105px);object-fit:contain;border-radius:6px;background:#0e1b2d}
+.photo-preview-stage{flex:1;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center;overflow:auto;background:#0e1b2d;border-radius:6px}.photo-preview img{display:block;flex:none;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;image-rendering:auto}.photo-preview img[hidden]{display:none!important}.photo-preview-stage.is-actual{display:block;overscroll-behavior:contain}.photo-preview-stage.is-actual img{max-width:none;max-height:none;margin:0 auto}@media(max-width:480px){.photo-preview{width:calc(100vw - 12px);height:calc(100dvh - 12px);padding:9px}.photo-preview-head strong{font-size:16px}.photo-preview-head button{font-size:14px;padding:8px 10px}}
 .vehicle-filter-bar{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:13px 0 6px}
 .vehicle-filter-bar label{display:grid;gap:6px;min-width:185px;color:#bcd0eb;font-size:13px;font-weight:750}
 .vehicle-filter-bar .vehicle-search{flex:1;min-width:min(100%,250px)}
@@ -608,7 +608,7 @@ body[data-th-page="fleet"] #categoryView #assetGrid .card-service > .antique-dea
 </div></div></div>
 <dialog id="addVehicleDialog" class="add-vehicle-dialog" aria-labelledby="addVehicleTitle"><form id="addVehicleForm"><div class="add-vehicle-head"><h2 id="addVehicleTitle">Add a vehicle</h2><button type="button" id="closeAddVehicle" aria-label="Close">×</button></div><div class="add-vehicle-fields"><label>Year <input name="year" type="number" min="1900" max="2100" required></label><label>Make <input name="make" required maxlength="100"></label><label>Model <input name="model" required maxlength="120"></label><label>Section <select name="category" id="newVehicleCategory" required></select></label><label>Status <select name="status"><option value="Active">Active</option><option value="Inactive">Inactive</option><option value="Sold">Sold</option><option value="Managed">Managed</option><option value="Totaled">Totaled</option></select></label><label>Engine <input name="engine" maxlength="100"></label><label>VIN / serial number <input name="vin" maxlength="100"></label><label>Tag / plate <input name="tag" maxlength="50"></label><label>Color <input name="color" maxlength="80"></label></div><p id="addVehicleStatus" role="status"></p><div class="add-vehicle-actions"><button type="button" id="cancelAddVehicle">Cancel</button><button type="submit" id="saveVehicle">Save vehicle</button></div></form></dialog>
 <dialog id="dueDialog" class="due-dialog" aria-labelledby="dueTitle"><h2 id="dueTitle">Service attention</h2><div id="dueContent"></div><button type="button" id="dueComplete">Complete tasks</button> <button type="button" id="dueSchedule">View Service Schedule</button> <button type="button" id="dueClose">Close</button></dialog>
-<dialog id="photoPreview" class="photo-preview" aria-labelledby="photoPreviewTitle"><div class="photo-preview-head"><strong id="photoPreviewTitle"></strong><button type="button" id="closePhotoPreview">Close</button></div><img id="photoPreviewImage" alt=""></dialog>
+<dialog id="photoPreview" class="photo-preview" aria-labelledby="photoPreviewTitle"><div class="photo-preview-head"><strong id="photoPreviewTitle"></strong><div class="photo-preview-actions"><button type="button" id="photoActualSize" aria-pressed="false" disabled>Actual size</button><button type="button" id="closePhotoPreview">Close</button></div></div><div id="photoPreviewStatus" class="photo-preview-status" role="status" aria-live="polite"></div><div id="photoPreviewStage" class="photo-preview-stage"><img id="photoPreviewImage" alt="" hidden></div></dialog>
 <dialog id="mileageDialog" class="mileage-dialog" aria-labelledby="mileageDialogTitle"><form id="mileageForm"><h2 id="mileageDialogTitle">Add miles</h2><p id="mileageVehicleName"></p><p id="mileageCurrentReading"></p><label>Entry type<select name="mode"><option value="current">Current odometer / hour reading</option><option value="add">Distance / hours to add</option><option value="start">Starting mileage / hours</option></select></label><label><span id="mileageInputLabel">Current odometer reading</span><input name="mileage" type="number" min="0" step="any" inputmode="decimal" required></label><div class="mileage-actions"><button type="button" id="cancelMileage">Cancel</button><button type="submit" id="saveMileage">Add miles</button></div><p id="mileageMessage" role="status"></p></form></dialog>
 <script src="small-engine-oil.js?v=20261118-garage-save"></script>
 <script src="fleet-vehicle-specs.js?v=9"></script>
@@ -1028,7 +1028,7 @@ const vehicleDocuments=window.TiszodVehicleDocuments.create({assets,getAsset:cur
 let photoObserver;
 const vehiclePhotoCacheName='tiszod-private-vehicle-thumbnails-v1';
 function vehiclePhotoCacheKey(fileId){
- return new URL('./.vehicle-thumbnail/'+encodeURIComponent(fileId),location.href).href;
+ return new URL('./.vehicle-thumbnail-v2/'+encodeURIComponent(fileId),location.href).href;
 }
 async function vehicleCardPhoto(a){
  if(a.photoObjectUrl)return a.photoObjectUrl;
@@ -1047,13 +1047,13 @@ async function vehicleCardPhoto(a){
   if(!cache)return original;
   try{
    const image=await createImageBitmap(await (await fetch(original)).blob());
-   const scale=Math.min(1,800/Math.max(image.width,image.height));
+   const scale=Math.min(1,1600/Math.max(image.width,image.height));
    const canvas=document.createElement('canvas');
    canvas.width=Math.max(1,Math.round(image.width*scale));
    canvas.height=Math.max(1,Math.round(image.height*scale));
    canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
    image.close();
-   const thumbnail=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.88));
+   const thumbnail=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.95));
    if(thumbnail&&thAuthorized()&&a.photoFileId===fileId){
     await cache.put(key,new Response(thumbnail,{headers:{'Content-Type':thumbnail.type}}));
    }
@@ -1378,7 +1378,26 @@ document.getElementById('yearSort').addEventListener('change',e=>{yearOrder=e.ta
 document.getElementById('vehicleSearch').addEventListener('input',e=>{vehicleQuery=e.target.value;renderCategory()});
 document.getElementById('vehicleSectionFilter').addEventListener('change',e=>{category=e.target.value;renderCategory()});
 document.getElementById('vehicleMissingFilter').addEventListener('change',e=>{missingFilter=e.target.value;renderCategory()});
-function previewPhoto(a,src){if(!src)return;const dialog=document.getElementById('photoPreview');document.getElementById('photoPreviewTitle').textContent=[a.year,a.make,a.model].filter(Boolean).join(' ');const img=document.getElementById('photoPreviewImage');img.src=src;img.alt='Photo of '+document.getElementById('photoPreviewTitle').textContent;dialog.showModal()}
+let photoPreviewRequest=0;
+function setPhotoActualSize(actual){
+ const stage=document.getElementById('photoPreviewStage'),button=document.getElementById('photoActualSize');
+ stage.classList.toggle('is-actual',actual);button.setAttribute('aria-pressed',String(actual));button.textContent=actual?'Fit to screen':'Actual size';stage.scrollTop=0;stage.scrollLeft=0;
+}
+async function previewPhoto(a,displayed){
+ const request=++photoPreviewRequest,dialog=document.getElementById('photoPreview'),img=document.getElementById('photoPreviewImage'),status=document.getElementById('photoPreviewStatus'),button=document.getElementById('photoActualSize');
+ document.getElementById('photoPreviewTitle').textContent=[a.year,a.make,a.model].filter(Boolean).join(' ');
+ img.alt='Photo of '+document.getElementById('photoPreviewTitle').textContent;img.hidden=true;img.onload=null;img.onerror=null;img.removeAttribute('src');button.disabled=true;setPhotoActualSize(false);status.textContent='Loading original photo…';if(!dialog.open)dialog.showModal();
+ try{
+  const src=a.photoFileId?await assetPhoto(a):a.photo||displayed;
+  if(request!==photoPreviewRequest||!dialog.open)return;
+  if(!src)throw Error('Original photo is unavailable.');
+  img.onload=()=>{if(request!==photoPreviewRequest||!dialog.open)return;img.hidden=false;button.disabled=false;status.textContent=(a.photoFileId?'Original photo · ':'Available photo · ')+img.naturalWidth+' × '+img.naturalHeight+' px'+(Math.max(img.naturalWidth,img.naturalHeight)<800?' · Low-resolution source; displayed without artificial enlargement.':'');};
+  img.onerror=()=>{if(request===photoPreviewRequest){status.textContent='Original photo could not be displayed. Please try again.';img.hidden=true;button.disabled=true;}};
+  img.src=src;
+ }catch(error){if(request===photoPreviewRequest&&dialog.open)status.textContent='Original photo unavailable. Please try again; no lower-resolution thumbnail has been substituted.';}
+}
+document.getElementById('photoActualSize').addEventListener('click',()=>setPhotoActualSize(!document.getElementById('photoPreviewStage').classList.contains('is-actual')));
+document.getElementById('photoPreview').addEventListener('close',()=>{if(document.getElementById('photoPreview').open)return;++photoPreviewRequest;const img=document.getElementById('photoPreviewImage');img.onload=null;img.onerror=null;img.hidden=true;img.removeAttribute('src');});
 document.getElementById('assetGrid').addEventListener('change',async e=>{
  const input=e.target.closest('[data-card-status]');if(!input)return;
  const a=assets.find(x=>x.id===input.dataset.cardStatus);if(!a)return;
@@ -1390,8 +1409,7 @@ document.getElementById('assetGrid').addEventListener('change',async e=>{
 });
 document.getElementById('assetGrid').addEventListener('click',e=>{const preview=e.target.closest('[data-preview]'),open=e.target.closest('[data-open-asset]'),update=e.target.closest('[data-mileage-asset]');if(preview){const a=assets.find(x=>x.id===preview.dataset.preview),img=preview.querySelector('img');if(a&&img&&!img.hidden){
  const displayed=img.currentSrc||img.getAttribute('src');
- if(displayed===a.cardThumbnail?.url&&a.photoFileId)assetPhoto(a).then(src=>previewPhoto(a,src)).catch(()=>previewPhoto(a,displayed));
- else previewPhoto(a,displayed);
+ previewPhoto(a,displayed);
  }return}if(update){mileageTarget=assets.find(a=>a.id===update.dataset.mileageAsset);if(!mileageTarget)return;const form=document.getElementById('mileageForm');form.reset();const existing=mileageFor(mileageTarget),hours=usesHours(mileageTarget);form.elements.mode.querySelector('[value="start"]').disabled=!existing;document.getElementById('mileageDialogTitle').textContent='Update '+(hours?'hours':'mileage');document.getElementById('mileageInputLabel').textContent=hours?'Current hour reading':'Current odometer reading';document.getElementById('saveMileage').textContent='Save current reading';document.getElementById('mileageVehicleName').textContent=[mileageTarget.year,mileageTarget.make,mileageTarget.model].filter(Boolean).join(' ');document.getElementById('mileageCurrentReading').textContent='Current: '+cardReading(mileageTarget,existing);document.getElementById('mileageMessage').textContent='';document.getElementById('mileageDialog').showModal();form.elements.mileage.value=String(existing?.currentMileage??'').replace(/,/g,'');form.elements.mileage.focus();return}if(!open)return;asset=assets.find(a=>a.id===open.dataset.openAsset);if(!asset)return;renderAsset();show('assetView');loadServiceDetails().then(()=>{if(asset&&asset.id===open.dataset.openAsset&&!document.getElementById('assetView').hidden&&!editing&&document.querySelector('[data-asset-tab].active')?.dataset.assetTab==='details')openDueReminder(asset)}).catch(()=>{});});
 let mileageTarget=null;
  document.querySelector('#mileageForm [name="mode"]').addEventListener('change',e=>{
