@@ -366,12 +366,25 @@ body[data-th-page="fleet"] #categoryView #assetGrid .card-photo {
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   padding: 0 !important;
 }
-body[data-th-page="fleet"] #categoryView #assetGrid .card-photo img {
-  object-fit: cover !important;
-  object-position: center !important;
+/* Preserve the complete photograph: a loaded photo determines its frame height. */
+body[data-th-page="fleet"] #categoryView #assetGrid .card-photo:has(img:not([hidden])) {
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: auto !important;
+  padding: 0 !important;
 }
-body[data-th-page="fleet"] #categoryView #assetGrid .card-photo--edge-to-edge img {
-  object-fit: cover !important;
+body[data-th-page="fleet"] #categoryView #assetGrid .card-photo:has(img:not([hidden])) img {
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  max-width: 100% !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  transform: none !important;
 }
 body[data-th-page="fleet"] #categoryView #assetGrid .card-photo [hidden] {
   display: none !important;
