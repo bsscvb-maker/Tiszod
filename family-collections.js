@@ -44,6 +44,7 @@
   'family/Alexis/Personal Records/DMV & Driver Records': 'driver',
   'family/Todd/Cards': 'greetings', 'family/Todd/Tickets': 'assets/family/tickets.webp',
   'medical/Aiden/Health & Support': 'therapy',
+  'medical/Aiden/Medicaid & Health Insurance': 'coverage',
   'medical/Alexis/Health': 'medical-lab',
   'medical/Todd/About Me': 'health-envelopes',
   'family/Aiden/Health & Support/Immunization Records': 'vaccination',
@@ -226,6 +227,20 @@
   updateVisibility();
  }
 
+ // Aiden's records were moved out of Family into the dedicated Medical directory.
+ // Resolve the current private Drive hierarchy at sign-in; never embed identifying file IDs.
+ async function readAidenMedicalRecords(){
+  const roots=await thDriveRecords.findFolders('TisZod');
+  const rootChildren=await Promise.allSettled(roots.map(root=>thDriveRecords.children(root)));
+  const candidates=rootChildren.flatMap(result=>result.status==='fulfilled'?result.value:[])
+   .filter(file=>file.folder&&/^(?:health & medical|medical)$/i.test(file.name.trim()));
+  const medical=[...new Map(candidates.map(folder=>[folder.id,folder])).values()];
+  if(medical.length!==1)throw Error('Could not uniquely locate TisZod / Medical.');
+  const people=await thDriveRecords.children(medical[0]);
+  const matches=people.filter(file=>file.folder&&file.name.trim().toLowerCase()==='aiden');
+  if(matches.length!==1)throw Error('Could not uniquely locate Aiden’s Medical folder.');
+  return thDriveRecords.children(matches[0]);
+ }
  let medicalFolders;
  function getMedicalFolders(){
   medicalFolders??=readPeopleFolders().catch(error=>{medicalFolders=undefined;throw error;});
@@ -236,6 +251,7 @@
   const entries=members.map(name=>{
    let pendingRecords;
    const loadRecords=()=>pendingRecords??=(async()=>{
+    if(name==='Aiden')return (await readAidenMedicalRecords()).filter(Boolean).map(record=>decorate(record,[area,name]));
     const folders=await getMedicalFolders();
     const original=folders.find(file=>file.folder&&file.name.trim().toLowerCase()===name.toLowerCase());
     const files=original?await thDriveRecords.children(original):[];
