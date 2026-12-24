@@ -35,8 +35,10 @@ const action=(text,handler)=>{const node=make('button',text);node.type='button';
     }
     for(const button of [zoomIn,zoomOut,spin,toggle])button.disabled=true;
     tools.append(left,right,zoomIn,zoomOut,spin,reset,toggle,close);
-    dialog.append(title,stage,status,tools,note);
-    dialog.addEventListener('close',()=>{closed=true;engine?.dispose();dialog.remove();if(trigger?.isConnected)trigger.focus();},{once:true});
+    dialog.append(title,stage,status,tools);
+    if(typeof trigger.medicalStockForm==='function')dialog.append(trigger.medicalStockForm(dialog,close));
+    dialog.append(note);
+    dialog.addEventListener('close',()=>{closed=true;engine?.dispose();dialog.remove();if(trigger?.isConnected)trigger.focus();else [...document.querySelectorAll('#medical-current-medications .medical-regimen-photo')].find(button=>button.dataset.medicationName===name)?.focus();},{once:true});
     document.body.append(dialog);dialog.showModal();
     (medicationThree??=import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js').catch(error=>{medicationThree=null;throw error;})).then(THREE=>{
       if(closed)return;
@@ -152,7 +154,7 @@ document.addEventListener('click',event=>{
   const trigger=event.target instanceof Element?event.target.closest('#medical-current-medications button.medical-regimen-photo'):null;
   if(!trigger||event.defaultPrevented)return;
   const photo=trigger.querySelector('img');
-  const name=trigger.closest('.medical-injection-card')?.querySelector('.medical-regimen-copy strong')?.textContent?.trim();
+  const name=trigger.dataset.medicationName||trigger.closest('.medical-injection-card')?.querySelector('.medical-regimen-copy strong')?.textContent?.trim();
   if(!photo||!name)return;
   event.preventDefault();event.stopImmediatePropagation();
   openMedicationPhoto(name,photo.currentSrc||photo.src,photo.alt,trigger);

@@ -1187,6 +1187,8 @@
         if(visual){
           const image=make('img');
           const picture=action(null,()=>openMedicationPhoto(name,image.src,image.alt,picture,activeList==='currentList'?{entry,index,isShot}:null));
+          picture.dataset.medicationName=name;
+          if(activeList==='currentList')picture.medicalStockForm=(dialog,close)=>medicationStockForm(dialog,entry,index,isShot,close);
           picture.setAttribute('aria-label','Enlarge photo of '+name);
           picture.setAttribute('aria-haspopup','dialog');
           picture.title='Click to enlarge and rotate the photo';

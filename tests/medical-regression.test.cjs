@@ -82,3 +82,11 @@ test('remaining quantity form appears only inside medication photo viewer',()=>{
   assert.ok(!js.includes('medical-stock-edit'));
   assert.ok(js.includes('await saveProfileEdits({currentList:current.join('));
 });
+
+test('capture-phase 3D photo viewer uses the current card private stock form',()=>{
+  const about=fs.readFileSync(path.join(base,'medical-about.js'),'utf8');
+  const viewer=fs.readFileSync(path.join(base,'medical-medication-viewer.js'),'utf8');
+  assert.ok(about.includes("picture.medicalStockForm=(dialog,close)=>medicationStockForm("));
+  assert.ok(viewer.includes("dialog.append(trigger.medicalStockForm(dialog,close))"));
+  assert.ok(viewer.includes("trigger.dataset.medicationName||"));
+});
