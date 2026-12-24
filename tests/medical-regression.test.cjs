@@ -59,7 +59,7 @@ test('both tablet meshes remain watertight and non-degenerate',()=>{
 
 test('inventory count changes leave name, strength, schedule and metadata untouched',()=>{
   const js=fs.readFileSync(path.join(base,'medical-about.js'),'utf8');
-  const start=js.indexOf('  function parseStockCount'),end=js.indexOf('  function openQuantityEditor',start);
+  const start=js.indexOf('  function parseStockCount'),end=js.indexOf('  function medicationStockForm',start);
   assert.ok(start>=0&&end>start);
   const {parse,read,write}=vm.runInNewContext(js.slice(start,end)+';({parse:parseStockCount,read:stockCount,write:withStockCount})');
   for(const value of ['','-1','1.5','1e3','x','100001'])assert.equal(parse(value),null);
@@ -68,4 +68,17 @@ test('inventory count changes leave name, strength, schedule and metadata untouc
   const b=write(a,25);assert.equal(b,a+' | qty=25');assert.equal(read(b),25);
   assert.equal(write(b,0),a+' | qty=0');assert.equal(read(write(b,0)),0);
   assert.equal(read(a),null);assert.throws(()=>write(a,-1));
+});
+
+test('weekly shot refills count whole shots and preserve due dates',()=>{
+  const weekly=row('Example injection','2026-12-06',4,1/7,7,'weekly');
+  const before=refill.calculate(weekly,'2026-12-12'),after=refill.calculate(weekly,'2026-12-13');
+  assert.equal(before.left,4);assert.equal(after.left,3);assert.equal(after.runOut,'2027-01-03');assert.equal(after.request,'2026-12-27');
+  assert.equal(refill.calculate(weekly,'2027-01-03').left,0);
+});
+test('remaining quantity form appears only inside medication photo viewer',()=>{
+  const js=fs.readFileSync(path.join(base,'medical-about.js'),'utf8');
+  assert.ok(js.includes('if(stock)dialog.append(medicationStockForm('));
+  assert.ok(!js.includes('medical-stock-edit'));
+  assert.ok(js.includes('await saveProfileEdits({currentList:current.join('));
 });

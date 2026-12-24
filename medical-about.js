@@ -580,43 +580,39 @@
     const full=parts.slice(0,3).concat(parts.slice(3).filter(s=>!s.trim().startsWith('qty=')));
     return full.join('|').trimEnd()+' | qty='+count;
   }
-  function openQuantityEditor(entry,index,isShot) {
-    const unit=isShot?'shots':'pills',name=entry.split('|')[0].trim();
-    const dialog=make('dialog');dialog.className='medical-stock-dialog';
-    const form=make('form'),heading=make('h3','Edit remaining quantity');
-    heading.id='medical-stock-title';dialog.setAttribute('aria-labelledby',heading.id);
-    const label=make('label','Remaining '+unit);
+  function medicationStockForm(dialog,entry,index,isShot,close) {
+    const unit=isShot?'shots':'pills';
+    const form=make('form');form.className='medical-viewer-stock';
+    const label=make('label','Remaining quantity ('+unit+')');
     const input=make('input');input.type='number';input.min='0';input.max='100000';input.step='1';input.required=true;input.inputMode='numeric';
-    input.value=stockCount(entry)??'';input.placeholder='Enter actual count';label.append(input);
+    input.value=stockCount(entry)??'';input.placeholder='Enter count';label.append(input);
     const save=make('button','Save quantity');save.type='submit';
-    const cancel=action('Cancel',()=>dialog.close());
-    const status=make('p');status.setAttribute('role','status');
-    const note=make('p','This changes inventory only, not your medication dose or schedule.');
-    form.append(heading,make('p',name),label,note,save,cancel,status);
+    const status=make('p');status.className='medical-viewer-stock-status';status.setAttribute('role','status');
+    save.disabled=input.disabled=!profileEditsReady;
+    if(!profileEditsReady)status.textContent='Wait for your private profile to sync.';
+    form.append(label,save,status);
     form.onsubmit=async event=>{
       event.preventDefault();
       if(save.disabled)return;
       const count=parseStockCount(input.value);
       if(count===null){status.textContent='Enter a whole number from 0 to 100,000.';return;}
       if(!thAuthorized()||!profileEditsReady){status.textContent='Connect to your private Google Drive before saving.';return;}
-      save.disabled=cancel.disabled=input.disabled=true;
+      save.disabled=close.disabled=input.disabled=true;
       status.textContent='Saving to your private Google Drive…';
       try{
         const current=medicationLines(profile.currentList);
-        if(current[index]!==entry)throw Error('Medication changed. Close and reopen the editor.');
-        current[index]=withStockCount(entry,count);
+        if(current[index]!==entry)throw Error('Medication changed. Close and reopen the photo viewer.');
+        const updated=withStockCount(entry,count);
+        current[index]=updated;
         await saveProfileEdits({currentList:current.join('\n'),medicationListUpdatedAt:new Date().toISOString()});
-        dialog.close();
+        entry=updated;
         renderProfile();
-        const button=document.querySelectorAll('#medical-current-medications .medical-stock-edit')[index];
-        if(button){button.focus();const message=make('span','Saved to Google Drive');message.className='medical-stock-confirmation';message.setAttribute('role','status');button.after(message);}
-      }catch(error){
-        status.textContent=error.message;save.disabled=cancel.disabled=input.disabled=false;
-      }
+        status.textContent='Quantity saved to Google Drive.';
+      }catch(error){status.textContent=error.message;}
+      finally{save.disabled=close.disabled=input.disabled=false;}
     };
-    dialog.addEventListener('cancel',event=>{if(save.disabled)event.preventDefault();});
-    dialog.append(form);dialog.addEventListener('close',()=>dialog.remove(),{once:true});
-    document.body.append(dialog);dialog.showModal();input.focus();
+    dialog.addEventListener('cancel',event=>{if(close.disabled)event.preventDefault();});
+    return form;
   }
   function editMedication(entry, index, activeList) {
     const dialog = make('dialog');
@@ -690,7 +686,7 @@
 
   // Illustrative 3D models only: the saved photograph remains available unchanged.
   let medicationThree;
-  function openMedicationPhoto(name,source,alt,trigger) {
+  function openMedicationPhoto(name,source,alt,trigger,stock) {
     const dialog=make('dialog');dialog.className='medical-photo-viewer medical-spin-viewer';
     const title=make('h2',name);title.id='medical-photo-viewer-title';
     dialog.setAttribute('aria-labelledby',title.id);
@@ -720,8 +716,10 @@
     }
     for(const button of [zoomIn,zoomOut,spin,toggle])button.disabled=true;
     tools.append(left,right,zoomIn,zoomOut,spin,reset,toggle,close);
-    dialog.append(title,stage,status,tools,note);
-    dialog.addEventListener('close',()=>{closed=true;engine?.dispose();dialog.remove();if(trigger?.isConnected)trigger.focus();},{once:true});
+    dialog.append(title,stage,status,tools);
+    if(stock)dialog.append(medicationStockForm(dialog,stock.entry,stock.index,stock.isShot,close));
+    dialog.append(note);
+    dialog.addEventListener('close',()=>{closed=true;engine?.dispose();dialog.remove();if(trigger?.isConnected)trigger.focus();else if(stock)document.querySelectorAll('#medical-current-medications .medical-injection-card')[stock.index]?.querySelector('.medical-regimen-photo')?.focus();},{once:true});
     document.body.append(dialog);dialog.showModal();
     (medicationThree??=import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js').catch(error=>{medicationThree=null;throw error;})).then(THREE=>{
       if(closed)return;
@@ -1166,7 +1164,13 @@
         const amount = activeList==='currentList' ? loggedMedicationAmount(name,dose) : dose;
         const hasHistory = isCompoundedTirzepatide(name) || /zepbound/i.test(name);
         const card=make('section');card.className='medical-injection-card';
-        if(activeList==='currentList'&&!hasHistory)card.dataset.refillMedication=name;
+        const isShot=hasHistory||/inject|syringe|prefilled pen/i.test(name+' '+dose);
+        if(activeList==='currentList'){
+          card.dataset.refillMedication=name;
+          card.dataset.refillUnit=isShot?'shots':'pills';
+          const count=stockCount(entry);
+          if(count!==null)card.dataset.stockCount=String(count);
+        }
         const info=action(null,hasHistory
           ? ()=>openInjectionHistory({name,dose:amount,schedule,edit})
           : edit);
@@ -1182,7 +1186,7 @@
         const visual=visuals.find(([match])=>match.test(name));
         if(visual){
           const image=make('img');
-          const picture=action(null,()=>openMedicationPhoto(name,image.src,image.alt,picture));
+          const picture=action(null,()=>openMedicationPhoto(name,image.src,image.alt,picture,activeList==='currentList'?{entry,index,isShot}:null));
           picture.setAttribute('aria-label','Enlarge photo of '+name);
           picture.setAttribute('aria-haspopup','dialog');
           picture.title='Click to enlarge and rotate the photo';
@@ -1193,23 +1197,21 @@
           image.alt=visual[2];
           picture.append(image);card.append(picture);
         }
-        info.append(make('strong',name));
+        const nameLabel=make('strong',name);
+        info.append(nameLabel);
         if(amount){
           const compact=amount.replace(/syringe units/gi,'units').replace(/,?\s*patient-reported(?=\))/gi,'');
-          const dosage=make('span',compact);
-          dosage.title=amount;info.append(dosage);
+          const dosage=make('span',compact);dosage.title=amount;
+          if(isShot){
+            dosage.className='medical-dose-inline';
+            const split=name.lastIndexOf(' '),tail=make('span',(split<0?name:name.slice(split+1))+' · ');
+            tail.className='medical-dose-tail';tail.append(dosage);
+            nameLabel.textContent=split<0?'':name.slice(0,split+1);nameLabel.append(tail);
+          }
+          else info.append(dosage);
         }
         if(schedule)info.append(make('span',schedule));
         card.append(info);
-        if(activeList==='currentList'){
-          const isShot=hasHistory||/inject|syringe|prefilled pen/i.test(name+' '+dose);
-          const count=stockCount(entry),unit=isShot?'shots':'pills';
-          const stock=action(count===null?'Remaining: not recorded · Edit quantity':'Remaining: '+count+' '+unit+' · Edit quantity',()=>openQuantityEditor(entry,index,isShot));
-          stock.className='medical-stock-edit';stock.setAttribute('aria-haspopup','dialog');
-          stock.setAttribute('aria-label','Edit remaining quantity for '+name);
-          stock.disabled=!profileEditsReady;
-          card.append(stock);
-        }
         grid.append(card);
       }
       medicationPanel.append(grid);

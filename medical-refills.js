@@ -8,12 +8,16 @@
   const key=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,' ');
   const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const numeric=v=>(typeof v==='number'||(typeof v==='string'&&v.trim()!==''))?Number(v):NaN;
+  const isShotMedication=name=>/tirzepatide|zepbound|injection|injectable|syringe|prefilled pen/i.test(String(name||''));
   function calculate(row,day){
     if(!Array.isArray(row))return null;
     const [med,filled,q,d,l,id,handled]=row,qty=numeric(q),rate=numeric(d),lead=numeric(l);
     if(typeof med!=='string'||!key(med)||!validDate(filled)||!validDate(day)||filled>day||!Number.isInteger(qty)||qty<=0||!Number.isFinite(rate)||rate<=0||!Number.isInteger(lead)||lead<0||lead>30||typeof id!=='string'||!id.trim()||qty/rate>3650)return null;
-    const days=Math.ceil(qty/rate),runOut=shift(filled,days),request=shift(filled,Math.max(0,days-lead)),elapsed=Math.floor((Date.parse(day)-Date.parse(filled))/DAY);
-    return {med,filled,qty,rate,lead,id,handled,runOut,request,left:Math.max(0,qty-Math.max(0,elapsed)*rate)};
+    const shots=isShotMedication(med),interval=shots?1/rate:null;
+    const wholeInterval=shots&&Number.isInteger(Math.round(interval))&&Math.abs(interval-Math.round(interval))<1e-8?Math.round(interval):null;
+    const days=wholeInterval?qty*wholeInterval:Math.ceil(qty/rate),runOut=shift(filled,days),request=shift(filled,Math.max(0,days-lead)),elapsed=Math.floor((Date.parse(day)-Date.parse(filled))/DAY);
+    const used=wholeInterval?Math.floor(Math.max(0,elapsed)/wholeInterval):Math.max(0,elapsed)*rate;
+    return {med,filled,qty,rate,lead,id,handled,runOut,request,left:Math.max(0,qty-used)};
   }
   function latest(rows,day){const m=new Map(); for(const row of Array.isArray(rows)?rows:[]){const r=calculate(row,day); if(r&&(!m.has(key(r.med))||m.get(key(r.med)).filled<=r.filled))m.set(key(r.med),r);} return [...m.values()].sort((a,b)=>a.request.localeCompare(b.request)||a.med.localeCompare(b.med));}
   // Match saved prescription names to the current medication card; never combine different brands or release types.
@@ -43,6 +47,15 @@
     const field=(k,label,type,min,max,step)=>{const wrap=el('label',label),input=el('input');input.type=type;input.required=true;if(min!==undefined)input.min=min;if(max!==undefined)input.max=max;if(step!==undefined)input.step=step;wrap.append(input);form.append(wrap);fields[k]=input;};
     field('med','Medication','text');fields.med.maxLength=120;const suggestions=el('datalist');suggestions.id='medical-refill-names';fields.med.setAttribute('list',suggestions.id);form.append(suggestions);
     field('fill','Date supply started','date');field('qty','Quantity dispensed (tablets)','number',1,10000,1);field('rate','Tablets per day (as prescribed)','number',0.01,100,0.01);field('lead','Reminder lead days','number',0,30,1);
+    function configureUnits(name,previous){
+      const shots=isShotMedication(name);
+      fields.qty.parentElement.firstChild.nodeValue=shots?'Quantity dispensed (shots)':'Quantity dispensed (tablets)';
+      fields.rate.parentElement.firstChild.nodeValue=shots?'Days between shots (as prescribed)':'Tablets per day (as prescribed)';
+      fields.rate.min=shots?'1':'0.01';fields.rate.max=shots?'365':'100';fields.rate.step=shots?'1':'0.01';
+      fields.qty.value=previous?previous.qty:shots?'':30;
+      fields.rate.value=previous?(shots?1/previous.rate:previous.rate):shots?'':1;
+      fields.lead.value=previous?previous.lead:7;
+    }
     fields.fill.max=today();fields.fill.value=today();fields.qty.value=30;fields.rate.value=1;fields.lead.value=7;
     const save=el('button','Save refill');save.type='submit';form.append(save);
     const refresh=el('button','Refresh records');refresh.type='button';refresh.onclick=()=>load();
@@ -68,7 +81,7 @@
       let open=controls?.querySelector('.medical-refill-open');
       const cards=[...panel.querySelectorAll('[data-refill-medication]')];
       if(!cards.length){open?.remove();return;}
-      if(controls&&!open){open=el('button','Log refill');open.type='button';open.className='medical-refill-open';open.onclick=()=>{if(!authorized())return;fields.fill.max=today();fields.fill.value=today();fields.med.value='';dialog.showModal();if(!connected)load();};controls.append(open);}
+      if(controls&&!open){open=el('button','Log refill');open.type='button';open.className='medical-refill-open';open.onclick=()=>{if(!authorized())return;fields.fill.max=today();fields.fill.value=today();fields.med.value='';configureUnits('');dialog.showModal();if(!connected)load();};controls.append(open);}
       if(open)open.disabled=!authorized();
       if(!authorized())return;
       const entries=latest(records,today());
@@ -77,15 +90,19 @@
       for(const card of cards){
         const r=matchMedication(entries,card.dataset.refillMedication);
         const box=el('span');box.className='medical-refill-summary';
-        if(!r){box.textContent=connected?'No refill logged':busy?'Loading refill…':'Refill details unavailable';card.querySelector('.medical-regimen-copy')?.append(box);continue;}
         const line=(label,value)=>{const row=el('span');row.className='medical-refill-line';row.append(el('span',label),el('b',value));return row;};
-        box.append(line('Quantity dispensed',String(r.qty)),line('Est. remaining',String(Math.round(r.left*100)/100)),line('Refill due',displayDate(r.request)));
-        box.title='Supply started '+displayDate(r.filled)+'; estimated new supply needed '+displayDate(r.runOut)+'. Reminder date uses the existing '+r.lead+'-day lead time.';
-        if(today()>=r.request)box.dataset.due='true';
+        const counted=card.dataset.stockCount;
+        const pending=busy?'Loading…':'—';
+        box.append(line('Quantity dispensed',r?String(r.qty):pending),
+          line(counted===undefined?'Est. remaining':'Remaining (counted)',counted??(r?String(Math.round(r.left*100)/100):pending)),
+          line('Refill due',r?displayDate(r.request):pending));
+        box.title=r?'Supply started '+displayDate(r.filled)+'; estimated new supply needed '+displayDate(r.runOut)+'. Reminder date uses the existing '+r.lead+'-day lead time.':connected?'No refill logged.':'Private refill records unavailable.';
+        if(counted!==undefined)box.title+=' Remaining is the last manually recorded count, separate from the refill estimate.';
+        if(r&&today()>=r.request)box.dataset.due='true';
         card.querySelector('.medical-regimen-copy')?.append(box);
       }
     }
-    fields.med.addEventListener('change',()=>{const r=matchMedication(latest(records,today()),fields.med.value);if(r){fields.med.value=r.med;fields.qty.value=r.qty;fields.rate.value=r.rate;fields.lead.value=r.lead;}});
+    fields.med.addEventListener('change',()=>{const r=matchMedication(latest(records,today()),fields.med.value);if(r)fields.med.value=r.med;configureUnits(fields.med.value,r);});
     async function load(){
       if(busy)return;
       if(!authorized()){clearPrivateState();render();return;}
@@ -99,8 +116,10 @@
     form.onsubmit=async e=>{
       e.preventDefault();if(busy||save.disabled||!authorized())return;
       const token=thToken;
-      const row=[fields.med.value.trim(),fields.fill.value,fields.qty.value,fields.rate.value,fields.lead.value,crypto.randomUUID(),'',new Date().toISOString()];
-      if(!calculate(row,today())){status.textContent='Enter a valid medication, supply start date, quantity and daily tablet count.';return;}
+      const name=fields.med.value.trim(),shots=isShotMedication(name),frequency=numeric(fields.rate.value);
+      if(shots&&(!Number.isInteger(frequency)||frequency<1||frequency>365)){status.textContent='Enter the prescribed whole number of days between shots.';return;}
+      const row=[name,fields.fill.value,fields.qty.value,shots?1/frequency:fields.rate.value,fields.lead.value,crypto.randomUUID(),'',new Date().toISOString()];
+      if(!calculate(row,today())){status.textContent='Enter a valid medication, supply start date, quantity and prescribed frequency.';return;}
       row[2]=Number(row[2]);row[3]=Number(row[3]);row[4]=Number(row[4]);
       busy=true;save.disabled=true;refresh.disabled=true;status.textContent='Checking private refill records…';
       try{
