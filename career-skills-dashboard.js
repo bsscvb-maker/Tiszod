@@ -50,7 +50,7 @@ function buildData(seedRows,ledgerRows,archiveRows,challengeRows=[],plainRows=[]
  return {projects:records,groups,platforms:meta.platforms,sourceReview:meta.sourceReview,originals,challenges};
 }
 function mount(data){
- root.replaceChildren();const style=document.createElement('style');style.textContent=STYLE+'\n'+PLAIN_STYLE;root.append(style);const visual=document.createElement("link");visual.rel="stylesheet";visual.href="career-skill-visuals.css?v=20261224-archive1";root.append(visual);
+ root.replaceChildren();const style=document.createElement('style');style.textContent=STYLE+'\n'+PLAIN_STYLE+'\n.open-platform-group{min-width:0;margin:0 0 16px}.open-platform-group .priority-group{font-size:17px;margin-top:10px}.open-category-group{min-width:0;margin:12px 0 0;display:grid;gap:6px}.open-category-heading{font-size:13px;color:var(--muted);margin:4px 2px;font-weight:700}.open-category-group .archive-record{width:100%;min-width:0;text-align:left}.open-category-group .record-copy{overflow-wrap:anywhere}';root.append(style);const visual=document.createElement("link");visual.rel="stylesheet";visual.href="career-skill-visuals.css?v=20261224-archive1";root.append(visual);
  // TEMPLATE is fixed public HTML. Private workbook values are inserted only via textContent.
  const holder=document.createElement('div');holder.innerHTML=TEMPLATE;root.append(holder);
  let selected='all',sourceFilter='all',periodFilter='all',archiveLimit=12,archiveDate='',openWorkFilter='all';
@@ -125,9 +125,24 @@ function renderOpenWork(){
  const counts=$('open-work-counts');counts.replaceChildren();
  for(const [key,label,count] of options){const b=el('button','open-work-count');b.type='button';b.setAttribute('aria-pressed',String(key===openWorkFilter));b.append(el('strong','',String(count)),el('span','',label));b.onclick=()=>{if(!isAuthorized())return;openWorkFilter=key;renderOpenWork();[...counts.children].find(el=>el.getAttribute('aria-pressed')==='true')?.focus()};counts.append(b)}
  const shown=all.filter(p=>openWorkFilter==='all'||(openWorkFilter==='other'?!['In progress','Pending verification','Planned'].includes(p.status):p.status===openWorkFilter)).sort(priorityCompare);
- $('open-work-note').textContent=shown.length+' shown · Verify first, finish next, then planned. Oldest first within each group. This is a suggested order, not a claim of business urgency.';
+ $('open-work-note').textContent=shown.length+' shown · Grouped by platform and primary skill category. Priority numbers show the suggested overall order: verify first, finish next, then planned.';
  const list=$('open-work-list');list.replaceChildren();
- let lastRank=-1;for(const p of shown){const rank=priorityRank(p);if(rank!==lastRank){list.append(el('h2','priority-group',priorityLabels[rank]+' · '+shown.filter(x=>priorityRank(x)===rank).length));lastRank=rank}const b=recordButton(p);const n=el('span','priority-number',String(all.indexOf(p)+1));n.setAttribute('aria-label','Suggested priority '+(all.indexOf(p)+1));b.prepend(n);b.onclick=()=>{if(isAuthorized())openBacklogFocus(p)};list.append(b)}
+ const categoryFor=p=>{
+   const matches=data.groups.map(g=>({name:g.short||g.name||'Other',count:g.skills.filter(s=>p.skills.includes(s.name)).length})).filter(g=>g.count>0).sort((a,b)=>b.count-a.count||alphabetical(a.name,b.name));
+   return matches[0]?.name||'Other';
+ };
+ const platforms=new Map();
+ for(const p of shown){const name=data.platforms[p.platform]||'Other platforms';if(!platforms.has(name))platforms.set(name,new Map());const categories=platforms.get(name),category=categoryFor(p);if(!categories.has(category))categories.set(category,[]);categories.get(category).push(p)}
+ for(const [platform,categories] of [...platforms].sort((a,b)=>alphabetical(a[0],b[0]))){
+   const section=el('section','open-platform-group');const count=[...categories.values()].reduce((n,rows)=>n+rows.length,0);
+   section.append(el('h2','priority-group',platform+' · '+count));
+   for(const [category,rows] of [...categories].sort((a,b)=>alphabetical(a[0],b[0]))){
+     const group=el('div','open-category-group');group.append(el('h3','open-category-heading',category+' · '+rows.length));
+     for(const p of rows){const b=recordButton(p);const n=el('span','priority-number',String(all.indexOf(p)+1));n.setAttribute('aria-label','Suggested priority '+(all.indexOf(p)+1));b.prepend(n);b.onclick=()=>{if(isAuthorized())openBacklogFocus(p)};group.append(b)}
+     section.append(group);
+   }
+   list.append(section);
+ }
  if(!shown.length)list.append(el('p','muted',all.length?'No activities with this status.':'Everything in your journal is marked done.'));
  $('open-work-manage').onclick=()=>{if(isAuthorized())document.querySelector('[data-cp-tab="accomplishments"]')?.click()};
 }
