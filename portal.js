@@ -1085,7 +1085,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const style = document.createElement('style');
     style.textContent = `.th-pet-check-in{width:min(94vw,570px);max-height:min(82vh,740px);overflow:auto;padding:25px;border:1px solid #668bd0;border-radius:17px;background:#142139;color:#f1f6ff;box-shadow:0 26px 75px #000a}
 .th-pet-check-in::backdrop{background:rgba(4,9,17,.78);backdrop-filter:blur(4px)}
-.th-pet-check-in .reminder-head{display:flex;justify-content:space-between;align-items:center}.th-pet-check-in .reminder-head button{border:0;background:#263b5e;color:#fff;border-radius:8px;width:35px;height:35px;font-size:25px;cursor:pointer}
+.th-pet-check-in .reminder-head{display:flex;justify-content:space-between;align-items:center}.th-pet-check-in .reminder-head button{display:grid;place-items:center;flex:none;box-sizing:border-box;padding:0;line-height:1;border:0;background:#263b5e;color:#fff;border-radius:8px;width:35px;height:35px;cursor:pointer}.th-pet-check-in .reminder-head button svg{display:block;width:18px;height:18px;pointer-events:none}
 .th-pet-check-in h2{font-size:28px;line-height:1.1;margin:10px 0 7px}.th-pet-check-in .reminder-intro{color:#b6c8e3;margin:0 0 21px}
 .th-pet-check-in .reminder-items{display:grid;gap:10px}.th-pet-check-in .reminder-item{padding:14px;border:1px solid #3d587c;border-radius:9px;background:#1d304d;display:flex;align-items:center;justify-content:space-between;gap:15px}
 .th-pet-check-in .reminder-item strong{display:block;color:#fff;font-size:15px}.th-pet-check-in .reminder-item small{display:block;color:#abc1df;margin-top:3px;font-size:12px}
@@ -1099,7 +1099,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     dialog.id = 'th-pet-check-in';
     dialog.className = 'th-pet-check-in';
     dialog.setAttribute('aria-labelledby', 'th-pet-check-in-title');
-    dialog.innerHTML = '<div class="reminder-head"><span class="eyebrow">PET REMINDERS</span><button type="button" aria-label="Close pet check-in">×</button></div><h2 id="th-pet-check-in-title">A little care check-in</h2><p class="reminder-intro">These pet care items need your attention.</p><div class="reminder-items"></div>';
+    dialog.innerHTML = '<div class="reminder-head"><span class="eyebrow">PET REMINDERS</span><button type="button" aria-label="Close pet check-in"><svg aria-hidden="true" focusable="false" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 5l8 8M13 5l-8 8"/></svg></button></div><h2 id="th-pet-check-in-title">A little care check-in</h2><p class="reminder-intro">These pet care items need your attention.</p><div class="reminder-items"></div>';
     dialog.addEventListener('close', () => rememberDismissal(signature));
     dialog.querySelector('.reminder-head button').addEventListener('click', () => { rememberDismissal(signature); dialog.close(); });
     const host = dialog.querySelector('.reminder-items');
