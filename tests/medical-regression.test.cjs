@@ -90,3 +90,23 @@ test('capture-phase 3D photo viewer uses the current card private stock form',()
   assert.ok(viewer.includes("dialog.append(trigger.medicalStockForm(dialog,close))"));
   assert.ok(viewer.includes("trigger.dataset.medicationName||"));
 });
+
+test('dated manual inventory prefill and due date update from the confirmed refill cadence',()=>{
+  const r=refill.calculate(row('Example tablet','2026-12-06',30,1,7,'cycle'),'2026-12-24');
+  const at='2026-12-24T15:00:00Z';
+  assert.equal(refill.inventoryState(r,null,'','Daily',false,'2026-12-24').remaining,12);
+  const correction=refill.inventoryState(r,20,at,'Daily',false,'2026-12-24');
+  assert.equal(correction.remaining,20);assert.equal(correction.request,'2027-01-06');
+  assert.equal(refill.inventoryState(r,20,at,'Daily',false,'2026-12-25').remaining,19);
+  assert.equal(refill.inventoryState(r,0,at,'Daily',false,'2026-12-24').request,'2026-12-24');
+  const newer={...r,filled:'2026-12-25',left:30,request:'2027-01-17'};
+  assert.equal(refill.inventoryState(newer,20,at,'Daily',false,'2026-12-25').remaining,30);
+});
+test('weekly scheduled stock can estimate refill dates without fabricating a dispensed count',()=>{
+  const at='2026-12-24T15:00:00Z';
+  const s=refill.inventoryState(null,3,at,'Every Saturday',true,'2026-12-24');
+  assert.equal(s.remaining,3);assert.equal(s.runOut,'2027-01-16');assert.equal(s.request,'2027-01-09');assert.equal(s.defaultLead,true);
+  assert.equal(refill.inventoryState(null,3,at,'Every Saturday',true,'2026-12-27').remaining,2);
+  assert.equal(refill.inventoryState(null,null,'','Every Saturday',true,'2026-12-24').remaining,null);
+  assert.equal(refill.inventoryState(null,3,at,'Unknown',true,'2026-12-24').request,null);
+});

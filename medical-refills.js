@@ -6,18 +6,19 @@
   const validDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s))&&Number.isFinite(Date.parse(s+'T00:00:00Z'))&&ymd(Date.parse(s+'T00:00:00Z'))===s;
   const shift=(s,n)=>ymd(Date.parse(s+'T00:00:00Z')+n*DAY);
   const key=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,' ');
-  const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const localDay=date=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);
+  const today=()=>localDay(new Date());
   const numeric=v=>(typeof v==='number'||(typeof v==='string'&&v.trim()!==''))?Number(v):NaN;
   const isShotMedication=name=>/tirzepatide|zepbound|injection|injectable|syringe|prefilled pen/i.test(String(name||''));
   function calculate(row,day){
     if(!Array.isArray(row))return null;
-    const [med,filled,q,d,l,id,handled]=row,qty=numeric(q),rate=numeric(d),lead=numeric(l);
+    const [med,filled,q,d,l,id,handled,savedAt]=row,qty=numeric(q),rate=numeric(d),lead=numeric(l);
     if(typeof med!=='string'||!key(med)||!validDate(filled)||!validDate(day)||filled>day||!Number.isInteger(qty)||qty<=0||!Number.isFinite(rate)||rate<=0||!Number.isInteger(lead)||lead<0||lead>30||typeof id!=='string'||!id.trim()||qty/rate>3650)return null;
     const shots=isShotMedication(med),interval=shots?1/rate:null;
     const wholeInterval=shots&&Number.isInteger(Math.round(interval))&&Math.abs(interval-Math.round(interval))<1e-8?Math.round(interval):null;
     const days=wholeInterval?qty*wholeInterval:Math.ceil(qty/rate),runOut=shift(filled,days),request=shift(filled,Math.max(0,days-lead)),elapsed=Math.floor((Date.parse(day)-Date.parse(filled))/DAY);
     const used=wholeInterval?Math.floor(Math.max(0,elapsed)/wholeInterval):Math.max(0,elapsed)*rate;
-    return {med,filled,qty,rate,lead,id,handled,runOut,request,left:Math.max(0,qty-used)};
+    return {med,filled,qty,rate,lead,id,handled,savedAt,runOut,request,left:Math.max(0,qty-used)};
   }
   function latest(rows,day){const m=new Map(); for(const row of Array.isArray(rows)?rows:[]){const r=calculate(row,day); if(r&&(!m.has(key(r.med))||m.get(key(r.med)).filled<=r.filled))m.set(key(r.med),r);} return [...m.values()].sort((a,b)=>a.request.localeCompare(b.request)||a.med.localeCompare(b.med));}
   // Match saved prescription names to the current medication card; never combine different brands or release types.
@@ -28,7 +29,36 @@
     const matches=entries.filter(r=>cardKey(r.med)===cardKey(name));
     return matches.length===1?matches[0]:null;
   }
-  if(typeof module==='object'&&module.exports){module.exports={calculate,latest,validDate,matchMedication};return;}
+  // A counted inventory is a separate, dated correction. Never rewrite the original dispensed quantity.
+  function inventoryState(refill,count,countAt,schedule,shots,day){
+    const n=numeric(count),hasCount=Number.isInteger(n)&&n>=0&&n<=100000;
+    const parsed=Date.parse(countAt),anchor=Number.isFinite(parsed)?localDay(new Date(parsed)):null;
+    const newerRefill=refill&&anchor&&(refill.filled>anchor||(refill.filled===anchor&&Number.isFinite(Date.parse(refill.savedAt))&&Date.parse(refill.savedAt)>parsed));
+    if(!hasCount||newerRefill)return {remaining:refill?Math.round(refill.left*100)/100:null,request:refill?.request??null,runOut:refill?.runOut??null,counted:false};
+    if(!anchor||anchor>day)return {remaining:n,request:refill?.request??null,runOut:refill?.runOut??null,counted:true};
+    // A saved weekly injection schedule supplies cadence even before the first refill has been logged.
+    const weekdayNames=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    const weekday=shots?weekdayNames.findIndex(name=>new RegExp('\\b'+name+'s?\\b','i').test(String(schedule||''))):-1;
+    const weekly=shots&&(weekday>=0||/^(?:once )?weekly$/i.test(String(schedule||'').trim()));
+    const rate=refill?.rate??(weekly?1/7:null),lead=refill?.lead??7;
+    if(!Number.isFinite(rate)||rate<=0||n/rate>3650)return {remaining:n,request:null,runOut:null,counted:true};
+    const elapsed=Math.max(0,(Date.parse(day)-Date.parse(anchor))/DAY);
+    let remaining,runOut;
+    const interval=shots?Math.round(1/rate):null;
+    if(shots&&interval>0&&Math.abs(1/rate-interval)<1e-8){
+      const first=interval===7&&weekday>=0?(weekday-new Date(anchor+'T00:00:00Z').getUTCDay()+7)%7:0;
+      // A count on a given date is treated as before that day's scheduled usage.
+      const used=Math.max(0,Math.ceil((elapsed-first)/interval));
+      remaining=Math.max(0,n-used);
+      runOut=n===0?anchor:shift(anchor,first+n*interval);
+    }else{
+      remaining=Math.max(0,n-elapsed*rate);
+      runOut=shift(anchor,Math.ceil(n/rate));
+    }
+    const request=shift(runOut,-lead)<anchor?anchor:shift(runOut,-lead);
+    return {remaining:Math.round(remaining*100)/100,request,runOut,counted:day===anchor,lead,defaultLead:!refill};
+  }
+  if(typeof module==='object'&&module.exports){module.exports={calculate,latest,validDate,matchMedication,inventoryState};return;}
   const book='1sZgS4EeY-pj_A-OVuAjShuKcOG5MMyCzQm1MmrlfLko',tab="'Prescription Refills'!";
   const el=(tag,txt)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;return n;};
   async function request(path,options={},token=typeof thToken==='string'?thToken:''){
@@ -71,6 +101,11 @@
       suggestions.replaceChildren();fields.med.value='';
       if(dialog.open)dialog.close();
     }
+    function stockState(name,count,countAt,schedule,shots){
+      const r=authorized()&&recordToken===thToken?matchMedication(latest(records,today()),name):null;
+      const state=inventoryState(r,count,countAt,schedule,shots,today());
+      return {...state,requestLabel:state.request?displayDate(state.request):null};
+    }
     function render(){
       if(!authorized()||(recordToken&&recordToken!==thToken))clearPrivateState();
       renderedDay=today();
@@ -91,16 +126,16 @@
         const r=matchMedication(entries,card.dataset.refillMedication);
         const box=el('span');box.className='medical-refill-summary';
         const line=(label,value)=>{const row=el('span');row.className='medical-refill-line';row.append(el('span',label),el('b',value));return row;};
-        const counted=card.dataset.stockCount;
+        const state=stockState(card.dataset.refillMedication,card.dataset.stockCount,card.dataset.stockAt,card.dataset.refillSchedule,card.dataset.refillUnit==='shots');
         const pending=busy?'Loading…':'—';
         box.append(line('Quantity dispensed',r?String(r.qty):pending),
-          line(counted===undefined?'Est. remaining':'Remaining (counted)',counted??(r?String(Math.round(r.left*100)/100):pending)),
-          line('Refill due',r?displayDate(r.request):pending));
-        box.title=r?'Supply started '+displayDate(r.filled)+'; estimated new supply needed '+displayDate(r.runOut)+'. Reminder date uses the existing '+r.lead+'-day lead time.':connected?'No refill logged.':'Private refill records unavailable.';
-        if(counted!==undefined)box.title+=' Remaining is the last manually recorded count, separate from the refill estimate.';
-        if(r&&today()>=r.request)box.dataset.due='true';
+          line(state.counted?'Remaining (counted)':'Est. remaining',state.remaining==null?pending:String(state.remaining)),
+          line('Refill due',state.requestLabel??pending));
+        box.title=state.runOut?'Estimated new supply needed '+displayDate(state.runOut)+'. Refill due uses '+(state.defaultLead?'the default 7':(state.lead??r?.lead??7))+'-day lead time.':connected?'No refill logged, or prescribed frequency is not recorded.':'Private refill records unavailable.';
+        if(state.request&&today()>=state.request)box.dataset.due='true';
         card.querySelector('.medical-regimen-copy')?.append(box);
       }
+      window.dispatchEvent(new Event('tiszod-refill-summary-ready'));
     }
     fields.med.addEventListener('change',()=>{const r=matchMedication(latest(records,today()),fields.med.value);if(r)fields.med.value=r.med;configureUnits(fields.med.value,r);});
     async function load(){
@@ -137,7 +172,7 @@
       }
       catch(e){status.textContent=e.message+' Refresh before retrying.';connected=false;}finally{busy=false;save.disabled=!connected;refresh.disabled=false;}
     };
-    window.thMedicalRefills={render};
+    window.thMedicalRefills={render,stockState};
     window.addEventListener('tiszod-drive-books-connected',load);window.addEventListener('tiszod-task-intake-ready',load);render();load();
     function checkClock(){
       if(!authorized()){if(recordToken||records.length||dialog.open)render();return;}

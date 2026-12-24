@@ -573,23 +573,44 @@
     const part=String(entry).split('|').slice(3).map(s=>s.trim()).find(s=>s.startsWith('qty='));
     return part===undefined?null:parseStockCount(part.slice(4));
   }
-  function withStockCount(entry,count) {
+  function stockCountAt(entry) {
+    const part=String(entry).split('|').slice(3).map(s=>s.trim()).find(s=>s.startsWith('qtyAt='));
+    return part?part.slice(6):'';
+  }
+  function withStockCount(entry,count,at) {
     if(!Number.isInteger(count)||count<0||count>100000)throw Error('Enter a whole number from 0 to 100,000.');
     const parts=String(entry).split('|');
     while(parts.length<3)parts.push('');
-    const full=parts.slice(0,3).concat(parts.slice(3).filter(s=>!s.trim().startsWith('qty=')));
-    return full.join('|').trimEnd()+' | qty='+count;
+    const full=parts.slice(0,3).concat(parts.slice(3).filter(s=>!/^qty(?:At)?=/.test(s.trim())));
+    return full.join('|').trimEnd()+' | qty='+count+(at?' | qtyAt='+at:'');
   }
-  function medicationStockForm(dialog,entry,index,isShot,close) {
+  function medicationStockForm(dialog,entry,index,isShot,close,schedule) {
+    const name=entry.split('|')[0].trim();
+    const stock=()=>window.thMedicalRefills?.stockState(name,stockCount(entry),stockCountAt(entry),schedule,isShot)||{remaining:stockCount(entry)};
+    let edited=false;
     const unit=isShot?'shots':'pills';
     const form=make('form');form.className='medical-viewer-stock';
     const label=make('label','Remaining quantity ('+unit+')');
     const input=make('input');input.type='number';input.min='0';input.max='100000';input.step='1';input.required=true;input.inputMode='numeric';
-    input.value=stockCount(entry)??'';input.placeholder='Enter count';label.append(input);
+    input.placeholder='Enter count';label.append(input);
     const save=make('button','Save quantity');save.type='submit';
     const status=make('p');status.className='medical-viewer-stock-status';status.setAttribute('role','status');
     save.disabled=input.disabled=!profileEditsReady;
-    if(!profileEditsReady)status.textContent='Wait for your private profile to sync.';
+    function prefill(){
+      if(edited)return;
+      const current=stock();
+      if(current.remaining!=null&&Number.isInteger(current.remaining))input.value=String(current.remaining);
+      else input.value='';
+      if(!profileEditsReady)status.textContent='Wait for your private profile to sync.';
+      else if(current.remaining!=null&&!Number.isInteger(current.remaining))status.textContent='Estimated '+current.remaining+' remaining. Enter your whole counted quantity.';
+      else if(current.request)status.textContent='Refill due '+current.requestLabel+'.';
+      else status.textContent='';
+    }
+    prefill();
+    input.addEventListener('input',()=>{edited=true;});
+    const onRefillReady=()=>prefill();
+    window.addEventListener('tiszod-refill-summary-ready',onRefillReady);
+    dialog.addEventListener('close',()=>window.removeEventListener('tiszod-refill-summary-ready',onRefillReady),{once:true});
     form.append(label,save,status);
     form.onsubmit=async event=>{
       event.preventDefault();
@@ -602,12 +623,14 @@
       try{
         const current=medicationLines(profile.currentList);
         if(current[index]!==entry)throw Error('Medication changed. Close and reopen the photo viewer.');
-        const updated=withStockCount(entry,count);
+        const updated=withStockCount(entry,count,new Date().toISOString());
         current[index]=updated;
         await saveProfileEdits({currentList:current.join('\n'),medicationListUpdatedAt:new Date().toISOString()});
         entry=updated;
+        edited=true;
         renderProfile();
-        status.textContent='Quantity saved to Google Drive.';
+        const currentStock=stock();
+        status.textContent='Quantity saved to Google Drive.'+(currentStock.requestLabel?' Refill due '+currentStock.requestLabel+'.':' Refill due requires a saved usage schedule.');
       }catch(error){status.textContent=error.message;}
       finally{save.disabled=close.disabled=input.disabled=false;}
     };
@@ -717,7 +740,7 @@
     for(const button of [zoomIn,zoomOut,spin,toggle])button.disabled=true;
     tools.append(left,right,zoomIn,zoomOut,spin,reset,toggle,close);
     dialog.append(title,stage,status,tools);
-    if(stock)dialog.append(medicationStockForm(dialog,stock.entry,stock.index,stock.isShot,close));
+    if(stock)dialog.append(medicationStockForm(dialog,stock.entry,stock.index,stock.isShot,close,stock.schedule));
     dialog.append(note);
     dialog.addEventListener('close',()=>{closed=true;engine?.dispose();dialog.remove();if(trigger?.isConnected)trigger.focus();else if(stock)document.querySelectorAll('#medical-current-medications .medical-injection-card')[stock.index]?.querySelector('.medical-regimen-photo')?.focus();},{once:true});
     document.body.append(dialog);dialog.showModal();
@@ -1170,6 +1193,8 @@
           card.dataset.refillUnit=isShot?'shots':'pills';
           const count=stockCount(entry);
           if(count!==null)card.dataset.stockCount=String(count);
+          card.dataset.stockAt=stockCountAt(entry);
+          card.dataset.refillSchedule=schedule||'';
         }
         const info=action(null,hasHistory
           ? ()=>openInjectionHistory({name,dose:amount,schedule,edit})
@@ -1186,9 +1211,9 @@
         const visual=visuals.find(([match])=>match.test(name));
         if(visual){
           const image=make('img');
-          const picture=action(null,()=>openMedicationPhoto(name,image.src,image.alt,picture,activeList==='currentList'?{entry,index,isShot}:null));
+          const picture=action(null,()=>openMedicationPhoto(name,image.src,image.alt,picture,activeList==='currentList'?{entry,index,isShot,schedule}:null));
           picture.dataset.medicationName=name;
-          if(activeList==='currentList')picture.medicalStockForm=(dialog,close)=>medicationStockForm(dialog,entry,index,isShot,close);
+          if(activeList==='currentList')picture.medicalStockForm=(dialog,close)=>medicationStockForm(dialog,entry,index,isShot,close,schedule);
           picture.setAttribute('aria-label','Enlarge photo of '+name);
           picture.setAttribute('aria-haspopup','dialog');
           picture.title='Click to enlarge and rotate the photo';
