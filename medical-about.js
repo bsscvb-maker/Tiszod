@@ -564,6 +564,60 @@
   let medicationTab = 'currentList';
   const medicationLines = value => String(value || '').split('\n').map(line => line.trim()).filter(Boolean);
 
+  // A stock count is independent of the prescribed strength, schedule and injection history.
+  function parseStockCount(value) {
+    const text=String(value??'').trim();
+    return /^\d{1,6}$/.test(text)&&Number(text)<=100000 ? Number(text) : null;
+  }
+  function stockCount(entry) {
+    const part=String(entry).split('|').slice(3).map(s=>s.trim()).find(s=>s.startsWith('qty='));
+    return part===undefined?null:parseStockCount(part.slice(4));
+  }
+  function withStockCount(entry,count) {
+    if(!Number.isInteger(count)||count<0||count>100000)throw Error('Enter a whole number from 0 to 100,000.');
+    const parts=String(entry).split('|');
+    while(parts.length<3)parts.push('');
+    const full=parts.slice(0,3).concat(parts.slice(3).filter(s=>!s.trim().startsWith('qty=')));
+    return full.join('|').trimEnd()+' | qty='+count;
+  }
+  function openQuantityEditor(entry,index,isShot) {
+    const unit=isShot?'shots':'pills',name=entry.split('|')[0].trim();
+    const dialog=make('dialog');dialog.className='medical-stock-dialog';
+    const form=make('form'),heading=make('h3','Edit remaining quantity');
+    heading.id='medical-stock-title';dialog.setAttribute('aria-labelledby',heading.id);
+    const label=make('label','Remaining '+unit);
+    const input=make('input');input.type='number';input.min='0';input.max='100000';input.step='1';input.required=true;input.inputMode='numeric';
+    input.value=stockCount(entry)??'';input.placeholder='Enter actual count';label.append(input);
+    const save=make('button','Save quantity');save.type='submit';
+    const cancel=action('Cancel',()=>dialog.close());
+    const status=make('p');status.setAttribute('role','status');
+    const note=make('p','This changes inventory only, not your medication dose or schedule.');
+    form.append(heading,make('p',name),label,note,save,cancel,status);
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      if(save.disabled)return;
+      const count=parseStockCount(input.value);
+      if(count===null){status.textContent='Enter a whole number from 0 to 100,000.';return;}
+      if(!thAuthorized()||!profileEditsReady){status.textContent='Connect to your private Google Drive before saving.';return;}
+      save.disabled=cancel.disabled=input.disabled=true;
+      status.textContent='Saving to your private Google Drive…';
+      try{
+        const current=medicationLines(profile.currentList);
+        if(current[index]!==entry)throw Error('Medication changed. Close and reopen the editor.');
+        current[index]=withStockCount(entry,count);
+        await saveProfileEdits({currentList:current.join('\n'),medicationListUpdatedAt:new Date().toISOString()});
+        dialog.close();
+        renderProfile();
+        const button=document.querySelectorAll('#medical-current-medications .medical-stock-edit')[index];
+        if(button){button.focus();const message=make('span','Saved to Google Drive');message.className='medical-stock-confirmation';message.setAttribute('role','status');button.after(message);}
+      }catch(error){
+        status.textContent=error.message;save.disabled=cancel.disabled=input.disabled=false;
+      }
+    };
+    dialog.addEventListener('cancel',event=>{if(save.disabled)event.preventDefault();});
+    dialog.append(form);dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    document.body.append(dialog);dialog.showModal();input.focus();
+  }
   function editMedication(entry, index, activeList) {
     const dialog = make('dialog');
     const form = make('form');
@@ -597,7 +651,9 @@
           currentList: medicationLines(profile.currentList),
           pastList: medicationLines(profile.pastList)
         };
-        const updated = fields.join(' | ');
+        // Keep inventory and any additional stored metadata when editing or moving a medication.
+        if(index>=0&&lists[activeList][index]!==entry)throw Error('Medication changed. Close and reopen the editor.');
+        const updated = [...fields,...values.slice(3)].join(' | ');
         if (index >= 0) lists[activeList].splice(index, 1);
         lists[destination].splice(destination === activeList && index >= 0 ? index : lists[destination].length, 0, updated);
         const changes = {
@@ -1145,6 +1201,15 @@
         }
         if(schedule)info.append(make('span',schedule));
         card.append(info);
+        if(activeList==='currentList'){
+          const isShot=hasHistory||/inject|syringe|prefilled pen/i.test(name+' '+dose);
+          const count=stockCount(entry),unit=isShot?'shots':'pills';
+          const stock=action(count===null?'Remaining: not recorded · Edit quantity':'Remaining: '+count+' '+unit+' · Edit quantity',()=>openQuantityEditor(entry,index,isShot));
+          stock.className='medical-stock-edit';stock.setAttribute('aria-haspopup','dialog');
+          stock.setAttribute('aria-label','Edit remaining quantity for '+name);
+          stock.disabled=!profileEditsReady;
+          card.append(stock);
+        }
         grid.append(card);
       }
       medicationPanel.append(grid);
@@ -1174,7 +1239,7 @@
       const field = make('label',label); field.append(input); form.append(field);
     }
     const current = make('textarea'); current.rows = 3; current.value = profile.currentList || '';
-    const currentField = make('label','Current medications: name | dose | schedule (one per line)');
+    const currentField = make('label','Current medications: name | dose | schedule (one per line; preserve any qty= fields)');
     currentField.append(current); form.append(currentField);
     const submit = make('button','Save across devices'), message = make('p');
     message.setAttribute('role','status');

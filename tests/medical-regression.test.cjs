@@ -56,3 +56,16 @@ test('both tablet meshes remain watertight and non-degenerate',()=>{
     assert.ok([...edges.values()].every(n=>n===2));assert.equal(positions.length/3-edges.size+indices.length/3,2);
   }
 });
+
+test('inventory count changes leave name, strength, schedule and metadata untouched',()=>{
+  const js=fs.readFileSync(path.join(base,'medical-about.js'),'utf8');
+  const start=js.indexOf('  function parseStockCount'),end=js.indexOf('  function openQuantityEditor',start);
+  assert.ok(start>=0&&end>start);
+  const {parse,read,write}=vm.runInNewContext(js.slice(start,end)+';({parse:parseStockCount,read:stockCount,write:withStockCount})');
+  for(const value of ['','-1','1.5','1e3','x','100001'])assert.equal(parse(value),null);
+  assert.equal(parse('0'),0);assert.equal(parse('25'),25);
+  const a='Example tablet | 10 mg | Daily | extra';
+  const b=write(a,25);assert.equal(b,a+' | qty=25');assert.equal(read(b),25);
+  assert.equal(write(b,0),a+' | qty=0');assert.equal(read(write(b,0)),0);
+  assert.equal(read(a),null);assert.throws(()=>write(a,-1));
+});

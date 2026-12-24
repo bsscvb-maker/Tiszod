@@ -1075,3 +1075,28 @@ dialog:has(#medical-medication-editor-title)::backdrop{background:#040b14b3}
 .medical-spin-stage > .medical-spin-canvas:focus-visible {outline:2px solid #6de2ff}
 .medical-spin-status {text-align:center;color:#b6cad9;font-size:12px;margin:8px 0 0}
 .medical-spin-viewer .medical-photo-tools button:disabled {opacity:.45;cursor:default}
+
+/* A dedicated stock-count action; keep the existing medication and injection editors. */
+#medical-current-medications .medical-stock-edit {
+  display:block; width:100%; min-height:44px; box-sizing:border-box;
+  margin-top:auto; padding:8px; border:0; border-top:1px solid #396179;
+  background:#123345; color:#d4fff8; font:600 14px/1.3 Arial,sans-serif;
+  text-align:left; cursor:pointer; white-space:normal; overflow-wrap:anywhere;
+}
+#medical-current-medications .medical-stock-edit:hover:not(:disabled) {background:#1e4c5b}
+#medical-current-medications .medical-stock-edit:focus-visible {outline:2px solid #6de2ff;outline-offset:-3px}
+#medical-current-medications .medical-stock-edit:disabled {opacity:.55;cursor:wait}
+.medical-stock-confirmation {display:block; padding:4px 8px; color:#b2efdb; font-size:13px}
+.medical-stock-dialog {box-sizing:border-box;width:min(420px,calc(100vw - 24px));max-height:90vh;overflow:auto;padding:18px;border:1px solid #396179;border-radius:12px;background:#0b1e2d;color:#e4f3ff}
+.medical-stock-dialog::backdrop {background:#040b14b3}
+.medical-stock-dialog form,.medical-stock-dialog label {display:grid;gap:8px}
+.medical-stock-dialog h3,.medical-stock-dialog p {margin:0;overflow-wrap:anywhere}
+.medical-stock-dialog input,.medical-stock-dialog button {box-sizing:border-box;width:100%;min-height:44px;padding:10px;border:1px solid #396179;border-radius:7px;background:#153d50;color:#e4f3ff;font-size:16px}
+.medical-stock-dialog button[type="submit"] {background:#17685e;font-weight:bold}
+.medical-stock-dialog button:disabled {opacity:.55}
+
+/* Keep medication pictures clickable without an arrow overlay, and count entry plain. */
+#medical-current-medications .medical-regimen button.medical-regimen-photo::after {content:none;display:none}
+.medical-stock-dialog input[type="number"] {appearance:textfield;-moz-appearance:textfield}
+.medical-stock-dialog input[type="number"]::-webkit-inner-spin-button,
+.medical-stock-dialog input[type="number"]::-webkit-outer-spin-button {-webkit-appearance:none;margin:0}
