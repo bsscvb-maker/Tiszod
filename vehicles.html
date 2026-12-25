@@ -1256,7 +1256,7 @@ function renderAsset(tab='details'){
  const isF150=/f150|f100|fseries/.test(fuelName)&&String(asset.year)==='1977';
  const isRam3500=/ram3500|3500.*ram|ram.*3500/.test(fuelName)&&String(asset.year)==='2022';
  const fuelPage=isRoadGlide?'road-glide-fuel.html':isUltra?'ultra-classic-fuel.html':isF150?'f150-fuel.html':isRam3500?'ram3500-fuel.html':'mustang-fuel.html';
- const historyUrl='fuel-history.html?v=20261117-reconnect&vehicle='+encodeURIComponent(serviceAssetKey(asset))+'&name='+encodeURIComponent([asset.year,asset.make,asset.model].filter(Boolean).join(' '));
+ const historyUrl='fuel-history.html?v=20261225-full-width-trend&vehicle='+encodeURIComponent(serviceAssetKey(asset))+'&name='+encodeURIComponent([asset.year,asset.make,asset.model].filter(Boolean).join(' '));
  const fuelFrame=document.getElementById('fuelFrame');if(tab==='fuel'&&fuelFrame.getAttribute('src')!==historyUrl)fuelFrame.src=historyUrl;
  document.querySelector('[data-asset-tab="mileage"]').textContent=hours?'Hours':'Odometer';
  document.querySelector('[data-asset-tab="recommended"]').hidden=false;
