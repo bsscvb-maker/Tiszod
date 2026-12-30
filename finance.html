@@ -420,7 +420,7 @@
   updated.hidden = !latest;
   if (!latest) return;
   updated.dateTime = latest.stamp;
-  updated.title = scoreIsLatest ? 'Last credit score update' : 'Last successful checking sync';
+  updated.title = scoreIsLatest ? 'Last credit score update' : (latest.manual ? 'Last checking balance update (manual screenshot)' : 'Last successful checking sync');
   const formatted = latest.date ? latest.stamp : latest.instant.toLocaleString('en-US',{
    timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'
   });
@@ -491,8 +491,11 @@
    const transactions = valueRanges[1].values || [];
    const amount = checkingAvailable(valueRanges[0].values?.[2]?.[1], transactions);
    const lastSync = new Date(settings['Last successful bank sync'] || '');
+   const manual = new Date(settings['Manual current balance updated'] || '');
+   const useManual = Number.isFinite(manual.getTime()) && (!Number.isFinite(lastSync.getTime()) || manual > lastSync);
+   const latestBank = useManual ? manual : lastSync;
    cash.textContent = amount === null ? '—' : currency.format(amount);
-   bankUpdate = Number.isNaN(lastSync.getTime()) ? undefined : {stamp:lastSync.toISOString(),instant:lastSync};
+   bankUpdate = Number.isNaN(latestBank.getTime()) ? undefined : {stamp:latestBank.toISOString(),instant:latestBank,manual:useManual};
    renderFinanceUpdate();
    const day = eastern.format(new Date());
    const month = day.slice(0,7);
