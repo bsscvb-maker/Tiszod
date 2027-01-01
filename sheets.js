@@ -15,20 +15,53 @@ function thSessionStorage(kind,method,key,value) {
   catch { return null; }
 }
 const thSessionStores=['localStorage','sessionStorage'];
+// Shared across TisZod tabs. Only real user input resets this deadline.
+const TH_IDLE_MS=60*60*1000;
+const thIdleKey=TH_SESSION_KEY+'-activity';
+let thLastInput=0,thIdleTimer,thClosing=false;
+function thLastSeen(){
+ return Math.max(thLastInput,Number(thSessionStorage('localStorage','getItem',thIdleKey))||0);
+}
+function thRecordInput(){
+ thLastInput=Date.now();
+ thSessionStorage('localStorage','setItem',thIdleKey,String(thLastInput));
+}
+function thCheckIdle(event){
+ if(!thToken||thClosing)return;
+ const now=Date.now(),last=thLastSeen();
+ if(last&&now-last>=TH_IDLE_MS){
+  thClosing=true;
+  document.documentElement.style.visibility='hidden';
+  void thSignOut();
+  return;
+ }
+ if(event?.isTrusted&&['keydown','pointerdown','pointermove','wheel','touchstart','input'].includes(event.type)){
+  if(now-thLastInput<1000&&event.type==='pointermove')return;
+  thRecordInput();
+ }
+ clearTimeout(thIdleTimer);
+ thIdleTimer=setTimeout(thCheckIdle,Math.max(1,thLastSeen()+TH_IDLE_MS-Date.now()));
+}
+for(const type of ['keydown','pointerdown','pointermove','wheel','touchstart','input','pageshow','focus','visibilitychange']){
+ window.addEventListener(type,thCheckIdle,{capture:true,passive:true});
+}
 const thSessionCandidates=thSessionStores.map(kind=>{
   try { return JSON.parse(thSessionStorage(kind,'getItem',TH_SESSION_KEY)||'null'); }
   catch { return null; }
 }).filter(Boolean);
 const thSavedSession=thSessionCandidates.filter(s=>s.expiresAt>Date.now()+30000&&thHasScopes(s.scope)).sort((a,b)=>b.expiresAt-a.expiresAt)[0];
-if(thSavedSession){
+if(thSavedSession&&(!thLastSeen()||Date.now()-thLastSeen()<TH_IDLE_MS)){
   thToken=thSavedSession.token;
   thExpiresAt=thSavedSession.expiresAt;
+  if(!thLastSeen())thRecordInput();
+  thCheckIdle();
 } else {
   thNeedsDriveConsent=thSessionCandidates.some(s=>s.expiresAt>Date.now()+30000&&!thHasScopes(s.scope));
   for(const kind of thSessionStores)thSessionStorage(kind,'removeItem',TH_SESSION_KEY);
 }
 
 function thClearSession() {
+  clearTimeout(thIdleTimer);
   thToken='';
   thExpiresAt=0;
   for(const kind of thSessionStores)thSessionStorage(kind,'removeItem',TH_SESSION_KEY);
@@ -128,6 +161,7 @@ function thSignIn() {
       }
       if(!google.accounts.oauth2.hasGrantedAllScopes(response,...TH_REQUIRED_SCOPES)){thStatus('Approve workbook and Drive access together to connect the portal, books, and pictures.');return;}
       thToken = response.access_token;
+      thRecordInput();thCheckIdle();
       thExpiresAt=Date.now()+Math.max(0,Number(response.expires_in)||3600)*1000;
       thNeedsDriveConsent=false;
       const session = JSON.stringify({token:thToken,expiresAt:thExpiresAt,scope:response.scope});
@@ -435,7 +469,7 @@ if(thNeedsDriveConsent && thAuthGate)thStatus('Sign in once to connect Google Dr
 addEventListener('storage',event=>{
  if(event.key!==TH_SESSION_KEY)return;
  let saved;try{saved=JSON.parse(event.newValue||'null')}catch{}
- if(saved?.expiresAt>Date.now()+30000&&thHasScopes(saved.scope)){thToken=saved.token;thExpiresAt=saved.expiresAt;thSessionStorage('sessionStorage','setItem',TH_SESSION_KEY,event.newValue);window.dispatchEvent(new Event('tiszod-drive-books-connected'));}
+ if(saved?.expiresAt>Date.now()+30000&&thHasScopes(saved.scope)){thToken=saved.token;thExpiresAt=saved.expiresAt;thCheckIdle();thSessionStorage('sessionStorage','setItem',TH_SESSION_KEY,event.newValue);window.dispatchEvent(new Event('tiszod-drive-books-connected'));}
  else {
   thClearSession();
   if (thAuthGate) {
