@@ -238,6 +238,8 @@ function refreshPetSummaries(){
  
  for(const pet of petKeys)for(const key of ['dob','gotcha','weight','rabiesExpires']){const input=document.querySelector('[data-pet="'+pet+'"][data-field="'+key+'"]'),target=document.querySelector('[data-summary="'+pet+'-'+key+'"]');if(!input||!target)continue;const value=input.value;target.textContent=key==='weight'?value||'Add weight':value?formatPetDate(value):'Add date'}}
 function applyPetData(data){
+ const dudePhoto=data?.dude?.portrait;
+ if(dudePhoto?.startsWith('data:image/jpeg;base64,')) document.querySelectorAll('#tab-dude img,#panel-dude img').forEach(img=>img.src=dudePhoto);
  const sam=data?.sam;
  if(sam){
   if(sam.portrait?.startsWith('data:image/jpeg;base64,')) document.querySelectorAll('[data-sam-photo]').forEach(img=>img.src=sam.portrait);
