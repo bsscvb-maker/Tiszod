@@ -1034,6 +1034,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const items=[],today=localDate();
    const daysUntil=value=>Math.round((Date.parse(value+'T12:00:00Z')-Date.parse(today+'T12:00:00Z'))/86400000);
    for(const [pet, {name, defaults}] of Object.entries(pets)){
+    if(pet==='lily'||pet==='dude') continue; // Memorial profiles retain historical care records.
     const value=key=>profiles[pet]?.[key] ?? defaults[key] ?? '';
     const med=value('monthlyMedName')||'monthly medication',medDue=value('monthlyMedDue'),stockRaw=value('monthlyMedStock');
    if(stockRaw!==''&&Number(stockRaw)<=1)items.push({pet,title:name+': order more '+med,detail:Number(stockRaw)===0?'No doses left':'Only 1 dose left',kind:'stock',date:stockRaw});
