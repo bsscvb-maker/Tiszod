@@ -239,7 +239,7 @@
       throw Error(response.status===401?'Sign in again to save the record.':'Drive could not save the record. Try again.');
     const readback=await thDriveFetch(driveId,{cache:'no-store'});
     const saved=readback.ok?await readback.json():null;
-    if(!saved||Object.entries(row).some(([key,value])=>saved[key]!==value))
+    if(!saved||Object.entries(row).some(([key,value])=>JSON.stringify(saved[key])!==JSON.stringify(value)))
       throw Error('Drive could not confirm this save. Try again or reload the history.');
     return {...saved,driveId};
   }
@@ -593,7 +593,7 @@
     const label=make('label','Remaining quantity ('+unit+')');
     const input=make('input');input.type='number';input.min='0';input.max='100000';input.step='1';input.required=true;input.inputMode='numeric';
     input.placeholder='Enter count';label.append(input);
-    const save=make('button','Save quantity');save.type='submit';
+    const save=make('button','Save');save.type='submit';
     const status=make('p');status.className='medical-viewer-stock-status';status.setAttribute('role','status');
     save.disabled=input.disabled=!profileEditsReady;
     function prefill(){
@@ -626,11 +626,8 @@
         const updated=withStockCount(entry,count,new Date().toISOString());
         current[index]=updated;
         await saveProfileEdits({currentList:current.join('\n'),medicationListUpdatedAt:new Date().toISOString()});
-        entry=updated;
-        edited=true;
+        dialog.close();
         renderProfile();
-        const currentStock=stock();
-        status.textContent='Quantity saved to Google Drive.'+(currentStock.requestLabel?' Refill due '+currentStock.requestLabel+'.':' Refill due requires a saved usage schedule.');
       }catch(error){status.textContent=error.message;}
       finally{save.disabled=close.disabled=input.disabled=false;}
     };
@@ -1226,13 +1223,11 @@
           if(activeList==='currentList'){
             picture.title='View photo and edit remaining quantity';
             picture.setAttribute('aria-label',name+' — '+picture.title);
-            const hint=make('span','Edit quantity');
-            hint.style.cssText='position:absolute;right:3px;bottom:3px;background:#103649;color:white;border-radius:5px;padding:3px 6px;font:600 12px system-ui';
-            picture.append(hint);
           }
           card.append(picture);
-        }else if(activeList==='currentList'){
-          const quantity=action('Edit quantity',()=>{
+        }
+        if(activeList==='currentList'){
+          const quantity=action('Edit',()=>{
             const dialog=make('dialog');dialog.className='medical-photo-viewer';
             dialog.setAttribute('aria-label',name+' remaining quantity');
             const close=action('Close',()=>dialog.close());
@@ -1240,8 +1235,9 @@
             dialog.addEventListener('close',()=>{dialog.remove();if(quantity.isConnected)quantity.focus();},{once:true});
             document.body.append(dialog);dialog.showModal();
           });
-          quantity.className='medical-regimen-photo';
-          quantity.style.cssText='color:white;cursor:pointer;font-weight:600';
+          card.style.position='relative';
+          quantity.style.cssText='align-self:flex-end;flex:none;width:auto;min-width:40px;min-height:30px;padding:4px 9px;margin:4px;border:1px solid #487c89;border-radius:7px;background:#103649;color:white;cursor:pointer;font:600 13px system-ui';
+          if(visual)Object.assign(quantity.style,{position:'absolute',right:'0',top:'0',zIndex:'2'});
           quantity.setAttribute('aria-haspopup','dialog');
           quantity.setAttribute('aria-label','Edit quantity for '+name);
           card.append(quantity);
